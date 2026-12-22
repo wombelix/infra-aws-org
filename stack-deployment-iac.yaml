@@ -10,11 +10,6 @@ parameters:
   OrganizationId: o-37w8eaobo2
   OrganizationRootId: r-lp71
   GitRepoMgmtRoleName: GitRepoMgmtRole
-  OpenTofuRemoteBackendBucketName: dominik-wombacher-iac-opentofu
-  OpenTofuRemoteBackendDDBTableName: dominik-wombacher-iac-opentofu
-  OpenTofuRemoteBackendKMSKeyAlias: backend-encryption
-  GitHubOrg: wombelix
-  GitHubRepoName: infra-aws-org
 tags:
   Purpose: IaC
   Lifecycle: Active
