@@ -79,8 +79,7 @@ aws cloudformation describe-stacks \
 * `stack-deployment-budget.yaml` - monthly cost budget, Cost Anomaly
   Detection and the SNS topic `Notifications` with an email subscription for
   their alerts
-* `stack-deployment-iac.yaml` - GitHub OIDC provider in the management
-  account, plus the account vending parts below
+* `stack-deployment-iac.yaml` - the account vending parts below
 * `stack-deployment-policies.yaml` - tag policy, AI services opt-out, chatbot
   policy and EC2 declarative policy on the root
 * `stack-deployment-rcp.yaml` - RCPs on the root: secure transport,
