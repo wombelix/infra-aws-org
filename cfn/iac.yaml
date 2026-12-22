@@ -251,7 +251,8 @@ Resources:
           Value: IAC-OpenTofu
 
   # Account vending role for git-repo-mgmt
-  # Only GitRepoMgmtRole can assume it, the management account can revoke access here
+  # GitRepoMgmtRole and the AdministratorAccess SSO role in the automation account can assume it,
+  # the management account can revoke access here
   AccountVendingRole:
     Type: AWS::IAM::Role
     Properties:
@@ -266,6 +267,13 @@ Resources:
             Condition:
               ArnEquals:
                 aws:PrincipalArn: !Sub "arn:aws:iam::${AutomationAccountId}:role/${GitRepoMgmtRoleName}"
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:aws:iam::${AutomationAccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              ArnLike:
+                aws:PrincipalArn: !Sub "arn:aws:iam::${AutomationAccountId}:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_AdministratorAccess_*"
       MaxSessionDuration: 3600
       Policies:
         - PolicyName: AccountVendingPolicy

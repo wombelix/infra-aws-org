@@ -126,11 +126,11 @@ git-repo-mgmt creates one AWS account per repository that sets
 `enable_aws_account`. This repo provides the parts in the management account,
 all in `cfn/iac.yaml` and `cfn/scp.yaml`:
 
-* `AccountVendingRole` - only the git-repo-mgmt role in the automation account
-  can assume it. It creates accounts with the tag `ManagedBy: git-repo-mgmt`
-  and can move, tag, untag and close only accounts with that tag. It cannot
-  remove the `ManagedBy` tag. It also manages the stack instances of the
-  `ProjectRole` StackSet.
+* `AccountVendingRole` - the git-repo-mgmt role and the AdministratorAccess SSO
+  role in the automation account can assume it. It creates accounts with the
+  tag `ManagedBy: git-repo-mgmt` and can move, tag, untag and close only
+  accounts with that tag. It cannot remove the `ManagedBy` tag. It also manages
+  the stack instances of the `ProjectRole` StackSet.
 * `ProjectRole` StackSet - creates `<repo>-ProjectRole` with
   `AdministratorAccess` in a vended account. Only
   `GitHubOIDC-<repo>-ResourceAccess` in the automation account can assume it.
