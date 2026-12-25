@@ -11,6 +11,7 @@ spend and AWS best practices.
 
 ## Table of Contents
 
+* [Progress and next steps](#progress-and-next-steps)
 * [Scope](#scope)
 * [How to use this document](#how-to-use-this-document)
 * [Background](#background)
@@ -24,6 +25,71 @@ spend and AWS best practices.
 * [Suggested order of work](#suggested-order-of-work)
 * [How the facts were verified](#how-the-facts-were-verified)
 * [Check commands](#check-commands)
+
+## Progress and next steps
+
+Last update: 2026-12-26. Start here in a new session. The finding texts below
+describe the state at review time. A `Status` paragraph in a finding
+overrides its fix plan.
+
+### Commits so far
+
+| Repository | Branch | Commit | Change | Live |
+| --- | --- | --- | --- | --- |
+| `infra-automation` | `main` | `f93c5a4` | H2, state bucket policy | yes, tested |
+| `infra-automation` | `main` | `948c0b3` | H2, lock table policy removed | yes, tested |
+| `infra-automation` | `main` | `de31765` | H2, org access removed from both KMS keys | yes, tested |
+| `infra-automation` | `main` | `710466d` | Two unused roles removed, see H2 | yes, tested |
+| `infra-aws-org` | `review` | `db18773` | M4, backend access role removed | no, after merge |
+| `infra-aws-org` | `review` | `d013a41` | M4, GitHub OIDC provider removed | no, after merge |
+
+### How we work
+
+* The branch `review` of this repo stays open until the work on this
+  document is finished. Git sync deploys `main`, so changes here go live
+  together with the merge.
+* `infra-automation` is changed on `main`. A push deploys it.
+* The owner runs all commands that need AWS access and pastes the output.
+  Logins: `Management-AdministratorAccess-992382651568` and
+  `Automation-AdministratorAccess-992382418145`.
+* Local OpenTofu runs with the Automation admin login must always work.
+  Check with `tofu state list` and `tofu plan` in `domain-mgmt` after a
+  change to the backend.
+
+### Next steps
+
+1. H4 and M7: replace the `build-helper-scripts@main` refs with SHAs.
+2. H1, AWS side, together with M6. Prepare it, but deploy it only after the
+   merge, see below.
+3. Then continue with item 6 of
+   [Suggested order of work](#suggested-order-of-work).
+4. Last: H1, GitHub side. Signed commits with GPG, then the ruleset for
+   `main`. The YubiKey changes need the Admin PIN, which is only available on
+   an airgapped system. Setup in the status of H1.
+
+### Merge order
+
+The CloudFormation role needs its current IAM permissions to delete
+`OpenTofuRemoteBackendAccessRole` and the GitHub OIDC provider. Deploy the
+H1 and M6 changes to `cfn/iam-cfn-roles.yaml` only after the merge has
+removed both. That stack is deployed by hand, so the merge does not deploy
+it.
+
+New permissions are the opposite case. If a change on `review` needs them,
+such as the trail in H3, deploy them before the merge.
+
+### Tests after the merge
+
+Use the Management admin login. Expected: `NoSuchEntity` for the role, no
+GitHub provider in the list, and the StackSet `GitHubOIDCProvider` still
+`ACTIVE`.
+
+```bash
+aws iam get-role --role-name OpenTofuRemoteBackendAccessRole --no-cli-pager
+aws iam list-open-id-connect-providers --no-cli-pager
+aws cloudformation describe-stack-set --stack-set-name GitHubOIDCProvider \
+  --query StackSet.Status --region eu-central-1 --no-cli-pager
+```
 
 ## Scope
 
@@ -124,10 +190,10 @@ These were agreed with the repository owner on 2026-12-16.
 | Organization CloudTrail trail | Add it. A few cents per month are fine. |
 | CloudFormation role | Scope the IAM statements to named roles and add a permissions boundary. |
 | GitHub `main` | Ruleset without force push and deletion, signed commits required. |
-| Commit signing | Sign with the OpenPGP key on the YubiKey, add a touch policy. |
+| Commit signing | Sign with the OpenPGP key on the YubiKey, add a touch policy. Confirmed on 2026-12-25, GPG instead of SSH signatures. |
 | YubiKey as GitHub security key | To consider. TOTP and GitHub Mobile are active today. |
 | Post-quantum risk of the RSA key | Watch item, no action. |
-| State backend trust by role name | Fix in `infra-automation` first, then reserve the names here. |
+| State backend trust by role name | Fixed in `infra-automation`. Reserving the names here is skipped, decided on 2026-12-25. |
 | `git-repo-mgmt` push and movable refs | Include as cross-repo finding. |
 | Budget action with SCP | Rejected. Alerts stay. |
 | Resource perimeter SCP | Not now. Much work for low gain. |
@@ -137,41 +203,69 @@ These were agreed with the repository owner on 2026-12-16.
 
 ## Finding index
 
-| ID | Severity | Title | Repo |
-| --- | --- | --- | --- |
-| H1 | High | A push to `main` gives full control of the management account | this |
-| H2 | High | State backend trusts role names from any org account | all three |
-| H3 | High | No organization CloudTrail trail | this |
-| H4 | High | A push to `git-repo-mgmt` controls vending, roles and tokens | `git-repo-mgmt` |
-| M1 | Medium | S3 Block Public Access SCP statement uses keys that do not exist | this |
-| M2 | Medium | `EnforceEncryption` RCP adds breakage and no protection | this |
-| M3 | Medium | `DenyS3PublicAccess` RCP covers only part of what its name says | this |
-| M4 | Medium | KMS statement with an alias ARN grants nothing | this |
-| M5 | Medium | Region exemption list is out of step with the allow list | this |
-| M6 | Medium | CloudFormation role trust and permissions are too wide | this |
-| M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three |
-| M8 | Medium | StackSet stacks in project accounts are not protected | this |
-| M9 | Medium | Cost gaps inside allowed services | this |
-| L1 | Low | Comments that contradict the code | this |
-| L2 | Low | Tag policy is not enforced and one stack violates it | this |
-| L3 | Low | Statements without effect today | this |
-| L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` |
-| L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this |
-| L6 | Low | EC2 declarative policy can be stricter | this |
-| L7 | Low | Checks do not run in CI | all three |
-| L8 | Low | Vending role details | this |
-| L9 | Low | MFA statement exempts roles by name | this |
-| L10 | Low | Wide entries in the service allow list | this |
-| L11 | Low | RCP action lists lag behind the supported services | this |
-| L12 | Low | Cost anomaly threshold is a percentage only | this |
-| L13 | Low | Suspended accounts keep costing money | this |
-| L14 | Low | No IAM Access Analyzer for external access | this |
-| L15 | Low | Glacier transition for old state versions | `infra-automation` |
-| L16 | Low | Account and org IDs are public | all three |
+| ID | Severity | Title | Repo | Status |
+| --- | --- | --- | --- | --- |
+| H1 | High | A push to `main` gives full control of the management account | this | Open |
+| H2 | High | State backend trusts role names from any org account | all three | Done |
+| H3 | High | No organization CloudTrail trail | this | Open |
+| H4 | High | A push to `git-repo-mgmt` controls vending, roles and tokens | `git-repo-mgmt` | Partly done |
+| M1 | Medium | S3 Block Public Access SCP statement uses keys that do not exist | this | Open |
+| M2 | Medium | `EnforceEncryption` RCP adds breakage and no protection | this | Open |
+| M3 | Medium | `DenyS3PublicAccess` RCP covers only part of what its name says | this | Open |
+| M4 | Medium | KMS statement with an alias ARN grants nothing | this | Done, live after merge |
+| M5 | Medium | Region exemption list is out of step with the allow list | this | Open |
+| M6 | Medium | CloudFormation role trust and permissions are too wide | this | Open |
+| M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Partly done |
+| M8 | Medium | StackSet stacks in project accounts are not protected | this | Open |
+| M9 | Medium | Cost gaps inside allowed services | this | Open |
+| L1 | Low | Comments that contradict the code | this | Open |
+| L2 | Low | Tag policy is not enforced and one stack violates it | this | Open |
+| L3 | Low | Statements without effect today | this | Open |
+| L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Open |
+| L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Open |
+| L6 | Low | EC2 declarative policy can be stricter | this | Open |
+| L7 | Low | Checks do not run in CI | all three | Open |
+| L8 | Low | Vending role details | this | Open |
+| L9 | Low | MFA statement exempts roles by name | this | Open |
+| L10 | Low | Wide entries in the service allow list | this | Open |
+| L11 | Low | RCP action lists lag behind the supported services | this | Open |
+| L12 | Low | Cost anomaly threshold is a percentage only | this | Open |
+| L13 | Low | Suspended accounts keep costing money | this | Open |
+| L14 | Low | No IAM Access Analyzer for external access | this | Open |
+| L15 | Low | Glacier transition for old state versions | `infra-automation` | Open |
+| L16 | Low | Account and org IDs are public | all three | Open |
 
 ## High findings
 
 ### H1 A push to main gives full control of the management account
+
+Status 2026-12-22: open. M4 removed the backend access role and the OIDC
+provider from the template, which changes the AWS side:
+
+* Step 1: only `AccountVendingRole` is left in the resource list.
+* Step 2: remove the statement `IAMOIDCProviderManagement` instead of
+  scoping it. The StackSet deploys the provider in project accounts with its
+  own roles.
+* Step 3: the boundary needs only the actions of `AccountVendingRole`.
+* Step 5: only one role is left that needs the boundary.
+* Deploy only after the merge, see
+  [Progress and next steps](#progress-and-next-steps).
+
+Status 2026-12-25, GitHub side: open. Commits are signed with GPG and the
+signature subkey `881FA681DB93838B`. This replaces steps 2 to 4 of the GitHub
+fix plan. `ykman` cannot reach the OpenPGP function on the workstation,
+because `pcscd` has no reader driver. GnuPG sets the same values itself.
+
+1. Replace the GPG key `CDDD24A5C0758945` on GitHub. The subkeys of that copy
+   expired on 2023-12-29. The current key is at
+   <https://dominik.wombacher.cc/static/CDDD24A5C0758945.asc>.
+2. YubiKey: signature PIN not forced, touch `on` for the signature and
+   authentication keys. GnuPG has no `cached` policy, so each use needs a
+   touch. The PIN is asked once. This step needs the Admin PIN on the
+   airgapped system.
+3. Git: `gpg.format openpgp`, `user.signingkey '881FA681DB93838B!'` and
+   `commit.gpgsign true`.
+4. Create the ruleset only after a signed test commit works.
 
 Where:
 
@@ -281,6 +375,40 @@ key swap fixes it when needed. Support for post-quantum keys in GitHub and
 the YubiKey OpenPGP function was not checked.
 
 ### H2 State backend trusts role names from any org account
+
+Status 2026-12-22: done in `infra-automation`, live and tested. The fix
+differs from the plan below, because the review missed one part.
+
+Correction: the bucket policy also opened state files across repos inside
+the automation account. In the same account, an allow in the bucket policy
+counts next to the role policy. The permissions boundary allows the whole
+prefix `opentofu-states/`. So each `GitHubOIDC-<repo>-ResourceAccess` role
+could write the state files of all repos, and `domain-mgmt` could also
+decrypt them. The condition `aws:PrincipalAccount` from fix plan step 1
+would not have stopped that. Source:
+<https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html>
+
+What was changed:
+
+* Bucket: the statement for state file access is gone. Access comes only
+  from the role policies, which are limited to the path of the repo.
+* Bucket: the list statement stays for `GitHubOIDC-*-ResourceAccess`, limited
+  to the automation account. The role policy allows listing only for its own
+  prefix, and `tofu init` may list workspaces outside of it. Not verified.
+* Lock table: the resource policy is gone.
+* KMS keys in both regions: the statement `AllowOrganizationAccess` is gone.
+* `OpenTofuRemoteBackendRole` and `OpenTofuStateEncryptionRole` in the
+  automation account are deleted. Last use was 2026-01-13, the day
+  `domain-mgmt` moved to the new backend.
+
+Test results: the `domain-mgmt` role reads its own state and is denied on
+the state of `git-repo-mgmt`. The `dotfiles` role is denied on the lock
+table. `GitRepoMgmtRole` reads its own state and both keys. Local
+`tofu state list` and `tofu plan` work with the Automation admin login.
+
+Decision of 2026-12-25: fix plan step 2, the SCP that reserves role names,
+is skipped. The backend no longer trusts these names from other accounts, so
+the SCP would protect nothing. This replaces the decision of 2026-12-16.
 
 Where:
 
@@ -400,6 +528,15 @@ Fix plan:
    cost SCP does not block that.
 
 ### H4 A push to git-repo-mgmt controls vending, roles and tokens
+
+Status 2026-12-22: partly done. `git-repo-mgmt` at `7738ea2` pins all actions
+in `opentofu.yml` and `params2env` by SHA, and Renovate updates the pins.
+Fix plan steps 2 and 3 are done. Left:
+
+* The GitHub side of H1 for `git-repo-mgmt`.
+* `build-helper-scripts` with the ref `@main` in `mirror.yml:13` and
+  `pre-commit.yml:40`, see M7.
+* The environment with a required reviewer, still to consider.
 
 Where:
 
@@ -532,6 +669,13 @@ level Block Public Access policy covers ACLs and policies in one place.
 
 ### M4 KMS statement with an alias ARN grants nothing
 
+Status 2026-12-22: done on the branch `review`, live after the merge. Open
+check C8 showed no recorded use, and nothing imports the two removed
+exports. Removed from `cfn/iac.yaml`: the role, its policy, the five parameters
+that only the role used, and the `GitHubOIDCProvider` of the management
+account. No other role in that account trusts the provider. The StackSet that
+creates the provider in project accounts stays.
+
 Where: `cfn/iac.yaml:132-139`, statement `KMSAccess` of
 `OpenTofuRemoteBackendAccessRole`.
 
@@ -599,6 +743,9 @@ Fix plan:
 
 ### M6 CloudFormation role trust and permissions are too wide
 
+Status 2026-12-22: open. Deploy only after the merge, see
+[Progress and next steps](#progress-and-next-steps).
+
 Where: `cfn/iam-cfn-roles.yaml:22-28` and `34-123`.
 
 Problem:
@@ -638,6 +785,16 @@ Fix plan:
    with a small change.
 
 ### M7 Mirror workflow uses a movable ref with an OIDC token
+
+Status 2026-12-22: partly done. After the merge no role in the management
+account trusts GitHub. The roles `OpenTofuRemoteBackendRole` and
+`OpenTofuStateEncryptionRole` in the automation account are deleted. Left:
+
+* Pin the reusable workflow in all three repos. The token of each repo still
+  gives access to its `GitHubOIDC-<repo>-ResourceAccess` role, and in
+  `git-repo-mgmt` also to `GitRepoMgmtRole`.
+* Seen, not reviewed: `domain-mgmt` uses `build-helper-scripts@main` in
+  `mirror.yml:13` and `opentofu.yml:34`, and other actions by tag.
 
 Where: `.github/workflows/mirror.yml:13-16`, and the same file in
 `infra-automation` and `git-repo-mgmt`.
@@ -790,6 +947,10 @@ for the day the service is allowed.
 
 ### L4 Hardcoded OIDC thumbprint
 
+Status 2026-12-22: open. The thumbprint in the management account is removed
+with M4. Left are the StackSet template in `cfn/iac.yaml:74` and
+`infra-automation/cfn/iac.yaml:68`.
+
 Where: `cfn/iac.yaml:73-74`, `cfn/iac.yaml:174-175` and
 `infra-automation/cfn/iac.yaml:78-79`.
 
@@ -801,6 +962,10 @@ Fix: remove `ThumbprintList`. Check the change set first, it must not
 replace the provider.
 
 ### L5 Inconsistent DeletionPolicy and stack tags
+
+Status 2026-12-22: open. `GitHubOIDCProvider` and
+`OpenTofuRemoteBackendAccessRole` are removed by M4 and need no
+`DeletionPolicy`.
 
 * `cfn/iac.yaml:142-187`: `GitHubOIDCProviderStackSet` has no
   `DeletionPolicy: Retain`. `ProjectRoleStackSet` has it. A stack delete
@@ -825,6 +990,9 @@ Check the allowed values in the declarative policy syntax docs before the
 change.
 
 ### L7 Checks do not run in CI
+
+Status 2026-12-22: open here and in `infra-automation`. `git-repo-mgmt` runs
+pre-commit on pull requests in `.github/workflows/pre-commit.yml`.
 
 Where: `.pre-commit-config.yaml` and `.github/workflows/`.
 
@@ -1005,7 +1173,17 @@ of this account. The open checks C4 to C7 cover its state.
 
 ## Open checks
 
-None of these commands was run. Run them from a system with AWS access.
+Results from 2026-12-22:
+
+* C8: no recorded use of the role.
+* C9: the management account has only `OpenTofuRemoteBackendAccessRole`. The
+  automation account has the expected roles. Account `708690359763`
+  (`wombelix`) was not checked, because `OrganizationAccountAccessRole`
+  cannot be assumed there. It is the only other account in the organization.
+* C10: not possible yet, no project account exists. The fix in M8 is useful
+  in both cases.
+
+C1 to C7, C11 and C12 were not run. Run them from a system with AWS access.
 Use the management account unless stated. If a command fails on its
 syntax, check it with `--help`.
 
@@ -1106,10 +1284,11 @@ settings which tokens exist and remove unused ones.
 
 ## Suggested order of work
 
-1. Run the open checks C1 to C12 and note the results in this file.
-2. H2 step 1 in `infra-automation`, then H2 step 2 here.
-3. H1 GitHub side for all repos, then H1 AWS side together with M6.
-4. M4, because its result shrinks H1, H2 and M7.
+1. Run the open checks C1 to C7, C11 and C12 together with the finding that
+   needs them, and note the results in this file.
+2. Done: H2.
+3. H1 AWS side together with M6. H1 GitHub side for all repos comes last.
+4. Done: M4, live after the merge.
 5. H4 and M7, pin all workflow refs.
 6. M2, then H3.
 7. M1, then M3.
