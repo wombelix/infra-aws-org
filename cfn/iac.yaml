@@ -162,6 +162,8 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       RoleName: AccountVendingRole
+      # Defined in iam-cfn-roles.yaml, add new actions there first and deploy it by hand
+      PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/InfraAWSOrgPermissionsBoundary"
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
