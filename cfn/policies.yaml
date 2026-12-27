@@ -13,6 +13,7 @@ Parameters:
 Resources:
   # Organization-wide tagging standards for cost tracking and resource management
   # Why: Enables cost allocation, resource tracking, and automated governance
+  # Reports non-compliant tags only, it has no enforced_for and blocks nothing
   BasicTaggingStandards:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
@@ -37,6 +38,7 @@ Resources:
                 - Business
                 - Personal
                 - Experimental
+                - IaC
               '@@operators_allowed_for_child_policies':
                 - '@@none'
           lifecycle:
@@ -54,6 +56,8 @@ Resources:
           environment:
             tag_key:
               '@@assign': Environment
+              '@@operators_allowed_for_child_policies':
+                - '@@none'
             tag_value:
               '@@assign':
                 - Production
@@ -76,7 +80,7 @@ Resources:
       TargetIds:
         - !Ref OrganizationRootId
 
-  # Opts out of all AI services by default, allows child OUs to override
+  # Opts out of all AI services, child OUs can't override it
   # Why: Ensures data privacy by preventing automatic AI service data usage
   OptOutAllAIServices:
     DeletionPolicy: Retain
@@ -86,10 +90,12 @@ Resources:
       Type: AISERVICES_OPT_OUT_POLICY
       Name: OptOutAllAIServices
       Description: |
-        Opt-Out by default, allow child OUs to override.
+        Opt-Out of all AI services, child OUs can't override it.
         See: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ai-opt-out.html
       Content:
         services:
+          '@@operators_allowed_for_child_policies':
+            - '@@none'
           default:
             '@@operators_allowed_for_child_policies':
               - '@@none'
@@ -152,7 +158,7 @@ Resources:
               '@@assign': block_new_sharing
           snapshot_block_public_access:
             state:
-              '@@assign': block_new_sharing
+              '@@assign': block_all_sharing
           allowed_images_settings:
             state:
               '@@assign': enabled

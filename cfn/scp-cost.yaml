@@ -41,7 +41,8 @@ Resources:
               - 'health:*'
               - 'iam:*'
               - 'kms:*'
-              - 'organizations:*'
+              - 'organizations:Describe*'
+              - 'organizations:List*'
               - 's3:*'
               - 'signin:*'
               # Parameter Store only, no other Systems Manager features
@@ -50,7 +51,9 @@ Resources:
               - 'ssm:ListTagsForResource'
               - 'ssm:RemoveTagsFromResource'
               - 'ssm:GetServiceSetting'
-              - 'sso:*'
+              - 'sso:Describe*'
+              - 'sso:Get*'
+              - 'sso:List*'
               - 'sts:*'
               - 'support:*'
               - 'tag:*'
@@ -70,6 +73,20 @@ Resources:
               - 'dynamodb:CreateGlobalTable'
               - 'dynamodb:UpdateGlobalTable'
               - 'dynamodb:CreateTableReplica'
+            Resource: '*'
+
+          # Block DynamoDB Contributor Insights - fixed monthly charge per rule
+          - Sid: DenyDynamoDBContributorInsights
+            Effect: Deny
+            Action:
+              - 'dynamodb:UpdateContributorInsights'
+            Resource: '*'
+
+          # Block S3 Storage Lens configurations - the advanced tier has extra charges
+          - Sid: DenyS3StorageLensConfiguration
+            Effect: Deny
+            Action:
+              - 's3:PutStorageLensConfiguration'
             Resource: '*'
 
           # Block EventBridge archives - storage costs accumulate if forgotten

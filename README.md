@@ -78,15 +78,14 @@ aws cloudformation describe-stacks \
 
 * `stack-deployment-budget.yaml` - monthly cost budget, Cost Anomaly
   Detection and the SNS topic `Notifications` with an email subscription for
-  their alerts
-* `stack-deployment-iac.yaml` - GitHub OIDC provider and
-  `OpenTofuRemoteBackendAccessRole` in the management account, plus the
-  account vending parts below
+  their alerts. AWS updates budget data every 8 to 12 hours, so alerts can be
+  late
+* `stack-deployment-iac.yaml` - the account vending parts below
 * `stack-deployment-policies.yaml` - tag policy, AI services opt-out, chatbot
   policy and EC2 declarative policy on the root
 * `stack-deployment-rcp.yaml` - RCPs on the root: secure transport,
-  encryption, org-only access, confused deputy protection and approved OIDC
-  providers only
+  no customer-provided S3 encryption keys, org-only access, confused deputy
+  protection and approved OIDC providers only
 * `stack-deployment-scp.yaml` - root SCP with EU regions only, root user
   limits and data lock-in denies, plus the Projects and Suspended OU SCPs
 * `stack-deployment-scp-cost.yaml` - root SCP with a service allow list and
@@ -137,10 +136,14 @@ all in `cfn/iac.yaml` and `cfn/scp.yaml`:
 * `GitHubOIDCProvider` StackSet - deploys the GitHub OIDC provider to every
   account in the Projects OU.
 * Projects OU SCP - only StackSets can change `*-ProjectRole`,
-  `OrganizationAccountAccessRole`, the StackSet execution roles and the
-  GitHub OIDC provider.
+  `OrganizationAccountAccessRole`, the StackSet execution roles, the GitHub
+  OIDC provider and the StackSet stacks.
 * Suspended OU SCP - denies all actions in parked accounts, except for the
   StackSet execution roles.
+
+`AccountVendingRole` is in effect admin over every project account. It sets
+`RepoName` per stack instance and so decides which repository can assume
+`ProjectRole`. Protect git-repo-mgmt accordingly.
 
 To revoke git-repo-mgmt's access to the organization, change or delete
 `AccountVendingRole`.

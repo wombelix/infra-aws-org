@@ -44,6 +44,8 @@ Resources:
               - 'sqs:*'
               - 'secretsmanager:*'
               - 'kms:*'
+              - 'dynamodb:*'
+              - 'sns:*'
             Resource: '*'
             Condition:
               BoolIfExists:
@@ -58,18 +60,16 @@ Resources:
               NumericLessThan:
                 's3:TlsVersion':
                   - '1.2'
-          # Exclude CloudFormation template buckets (cf-templates-*) - AWS doesn't enforce
-          # encryption headers when uploading templates via the CloudFormation console/API
-          - Sid: EnforceEncryption
+          # Customer-provided keys could lock us out of our own data
+          - Sid: DenySSEC
             Effect: Deny
             Principal: '*'
             Action:
               - 's3:PutObject'
-            NotResource:
-              - 'arn:aws:s3:::cf-templates-*/*'
+            Resource: '*'
             Condition:
               'Null':
-                's3:x-amz-server-side-encryption': 'true'
+                's3:x-amz-server-side-encryption-customer-algorithm': 'false'
           - Sid: DenyS3PublicAccess
             Effect: Deny
             Principal: '*'

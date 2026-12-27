@@ -12,6 +12,36 @@ Parameters:
     Default: "b01ca462-169e-42ce-a10c-ccb09a3ca0e7"
 
 Resources:
+  # Upper limit for roles that the Git sync stacks manage
+  OrgRolePermissionsBoundary:
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: InfraAWSOrgPermissionsBoundary
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AccountVending
+            Effect: Allow
+            Action:
+              - organizations:CreateAccount
+              - organizations:DescribeCreateAccountStatus
+              - organizations:DescribeAccount
+              - organizations:ListParents
+              - organizations:ListTagsForResource
+              - organizations:MoveAccount
+              - organizations:CloseAccount
+              - organizations:TagResource
+              - organizations:UntagResource
+              - cloudformation:CreateStackInstances
+              - cloudformation:UpdateStackInstances
+              - cloudformation:DeleteStackInstances
+              - cloudformation:DescribeStackInstance
+              - cloudformation:ListStackInstances
+              - cloudformation:DescribeStackSetOperation
+            Resource: "*"
+
   # Allows CloudFormation to create and manage resources defined in the git sync stacks
   CloudFormationOrgRole:
     DeletionPolicy: Retain
@@ -148,6 +178,14 @@ Resources:
                   - iam:DeleteRolePolicy
                   - iam:GetRolePolicy
                 Resource: "*"
+              # Only this boundary can be attached, and only to this role
+              - Sid: IAMAttachPermissionsBoundary
+                Effect: Allow
+                Action: iam:PutRolePermissionsBoundary
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/AccountVendingRole"
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref OrgRolePermissionsBoundary
               - Sid: SNSTopicManagement
                 Effect: Allow
                 Action:
