@@ -28,7 +28,7 @@ spend and AWS best practices.
 
 ## Progress and next steps
 
-Last update: 2026-12-26. Start here in a new session. The finding texts below
+Last update: 2026-12-27. Start here in a new session. The finding texts below
 describe the state at review time. A `Status` paragraph in a finding
 overrides its fix plan.
 
@@ -63,10 +63,10 @@ overrides its fix plan.
 
 ### Next steps
 
-1. H1, AWS side, together with M6. Prepare it, but deploy it only after the
-   merge, see below.
-2. Then continue with item 6 of
-   [Suggested order of work](#suggested-order-of-work).
+1. Continue on `review` with item 6 of
+   [Suggested order of work](#suggested-order-of-work). Everything on the
+   branch must work with a merge alone, see [Merge order](#merge-order).
+2. Merge, then the steps in [Merge order](#merge-order).
 3. Last: H1, GitHub side. Signed commits with GPG, then the ruleset for
    `main`. The YubiKey changes need the Admin PIN, which is only available on
    an airgapped system. Setup in the status of H1. The ruleset is for this
@@ -74,14 +74,28 @@ overrides its fix plan.
 
 ### Merge order
 
-The CloudFormation role needs its current IAM permissions to delete
-`OpenTofuRemoteBackendAccessRole` and the GitHub OIDC provider. Deploy the
-H1 and M6 changes to `cfn/iam-cfn-roles.yaml` only after the merge has
-removed both. That stack is deployed by hand, so the merge does not deploy
-it.
+Decision of 2026-12-27: nothing is deployed by hand before the merge. The
+merge must work with the permissions that the CloudFormation role has today.
+Git sync does not deploy `cfn/iam-cfn-roles.yaml`, so changes to that file can
+be on `review` and have no effect until the manual deploy.
 
-New permissions are the opposite case. If a change on `review` needs them,
-such as the trail in H3, deploy them before the merge.
+1. Merge `review` and run the [tests](#tests-after-the-merge).
+2. Deploy `iam-cfn-roles` by hand with `task iam-cfn-roles:diff` and
+   `task iam-cfn-roles:deploy`. This creates the policy
+   `InfraAWSOrgPermissionsBoundary` and allows the CloudFormation role to
+   attach it to `AccountVendingRole`.
+3. Push the line `PermissionsBoundary` for `AccountVendingRole` in
+   `cfn/iac.yaml`. It must not be part of the merge, because the policy does
+   not exist before step 2.
+4. Change `cfn/iam-cfn-roles.yaml` again with the restrictions from H1 and M6
+   and deploy it by hand.
+
+These also depend on it:
+
+* H3 needs new permissions for the CloudFormation role. Add them to
+  `cfn/iam-cfn-roles.yaml` and push the trail stack after step 2.
+* M1 works in the merge only if the policy type `S3_POLICY` is enabled on the
+  root, see open check C3. Otherwise it also comes after the merge.
 
 ### Tests after the merge
 
@@ -95,6 +109,13 @@ aws iam list-open-id-connect-providers --no-cli-pager
 aws cloudformation describe-stack-set --stack-set-name GitHubOIDCProvider \
   --query StackSet.Status --region eu-central-1 --no-cli-pager
 ```
+
+The role `OpenTofuRemoteBackendAccessRole` may still exist. The CloudFormation
+role lacks `iam:ListRolePolicies`, `iam:ListAttachedRolePolicies` and
+`iam:DetachRolePolicy`, which the resource schema lists for deleting a role. In
+that case CloudFormation skips the role and the stack still ends with
+`UPDATE_COMPLETE`. Delete the role by hand then. Source:
+<https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-monitor-stack.html>
 
 ## Scope
 
@@ -253,8 +274,10 @@ provider from the template, which changes the AWS side:
   own roles.
 * Step 3: the boundary needs only the actions of `AccountVendingRole`.
 * Step 5: only one role is left that needs the boundary.
-* Deploy only after the merge, see
-  [Progress and next steps](#progress-and-next-steps).
+* Deploy only after the merge, see [Merge order](#merge-order).
+* Step 3 is prepared on `review`. Correction to step 4: the CloudFormation
+  role needs `iam:PutRolePermissionsBoundary` to add the boundary to the
+  existing role. It is granted for this role and this boundary only.
 
 Status 2026-12-25, GitHub side: open. Commits are signed with GPG and the
 signature subkey `881FA681DB93838B`. This replaces steps 2 to 4 of the GitHub
@@ -746,8 +769,8 @@ Fix plan:
 
 ### M6 CloudFormation role trust and permissions are too wide
 
-Status 2026-12-22: open. Deploy only after the merge, see
-[Progress and next steps](#progress-and-next-steps).
+Status 2026-12-27: open. Deploy only after the merge, see
+[Merge order](#merge-order).
 
 Where: `cfn/iam-cfn-roles.yaml:22-28` and `34-123`.
 
@@ -1301,12 +1324,13 @@ settings which tokens exist and remove unused ones.
 1. Run the open checks C1 to C7, C11 and C12 together with the finding that
    needs them, and note the results in this file.
 2. Done: H2.
-3. H1 AWS side together with M6. H1 GitHub side for all repos comes last.
+3. H1 AWS side together with M6, after the merge. H1 GitHub side for all repos
+   comes last.
 4. Done: M4, live after the merge.
 5. Done: H4 and M7, pin all workflow refs. The M7 change in this repo is live
    after the merge.
-6. M2, then H3.
-7. M1, then M3.
+6. M2. H3 after the merge.
+7. M1, then M3. Before or after the merge, see [Merge order](#merge-order).
 8. M8, M5, M9.
 9. Low findings, in any order.
 
