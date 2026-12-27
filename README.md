@@ -47,9 +47,47 @@ If the roles don't exist yet, create them:
 task iam-cfn-roles:deploy
 ```
 
-For future updates, use `task iam-cfn-roles:deploy`.
+For future updates, use `task iam-cfn-roles:deploy`. Git sync does not deploy
+this file. `task iam-cfn-roles:diff` shows the changes first. Run `task` to list
+all available tasks.
 
-Run `task` to list all available tasks.
+The CloudFormation role manages only the resources that the stacks use today,
+most of them by name. A new resource, or a new name for the trail, its bucket or
+a StackSet, needs a change in `cfn/iam-cfn-roles.yaml` and a manual deploy first.
+The role cannot:
+
+* create or delete StackSets
+* enable or disable policy types and trusted access
+* stop or delete the CloudTrail trail, delete its bucket or an analyzer
+
+Do these by hand with an admin login of the management account.
+
+The same file creates the policy `InfraAWSOrgPermissionsBoundary`. It is the
+permissions boundary of `AccountVendingRole` and limits what the role can do. A
+new action for that role must be added to the boundary first.
+
+### Organization settings
+
+The stacks need these settings. Enable them once, with an admin login of the
+management account:
+
+```bash
+for type in AISERVICES_OPT_OUT_POLICY CHATBOT_POLICY DECLARATIVE_POLICY_EC2 \
+  RESOURCE_CONTROL_POLICY S3_POLICY SERVICE_CONTROL_POLICY TAG_POLICY; do
+  aws organizations enable-policy-type \
+    --root-id r-lp71 \
+    --policy-type "$type" \
+    --no-cli-pager
+done
+for service in access-analyzer.amazonaws.com cloudtrail.amazonaws.com; do
+  aws organizations enable-aws-service-access \
+    --service-principal "$service" \
+    --no-cli-pager
+done
+```
+
+A policy type that is already enabled returns
+`PolicyTypeAlreadyEnabledException`.
 
 ### Git Sync Stacks
 
@@ -77,8 +115,8 @@ aws cloudformation describe-stacks \
 ### Stacks
 
 * `stack-deployment-audit.yaml` - organization CloudTrail trail with a log
-  bucket (365 days) and an IAM Access Analyzer for external access. CloudTrail
-  and Access Analyzer need trusted access in Organizations first
+  bucket (365 days) and an IAM Access Analyzer for external access in
+  `eu-central-1`
 * `stack-deployment-budget.yaml` - monthly cost budget, Cost Anomaly
   Detection and the SNS topic `Notifications` with an email subscription for
   their alerts. AWS updates budget data every 8 to 12 hours, so alerts can be
@@ -93,6 +131,9 @@ aws cloudformation describe-stacks \
   limits and data lock-in denies, plus the Projects and Suspended OU SCPs
 * `stack-deployment-scp-cost.yaml` - root SCP with a service allow list and
   denies for costly actions
+
+Change these files through a pull request. The AWS connector comments a preview
+of the changes for each stack.
 
 ### Import existing resources
 
