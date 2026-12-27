@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Dominik Wombacher <dominik@wombacher.cc>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+template-file-path: cfn/audit.yaml
+parameters:
+  OrganizationId: o-37w8eaobo2
+tags:
+  Purpose: AWSOrg
+  Lifecycle: Active
+  Environment: Production
+  Creator: CloudFormation
+  DoNotDelete: True
