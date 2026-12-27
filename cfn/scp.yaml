@@ -50,13 +50,6 @@ Resources:
                   - eu-central-1
                   - eu-west-1
 
-          - Sid: DenyDeleteDefaultCloudWatchLogGroups
-            Effect: Deny
-            Action:
-              - logs:DeleteLogGroup
-            Resource:
-              - arn:aws:logs:*:*:log-group:/aws/*
-
           - Sid: RootUserDenyAllExceptActionsThatRequireRootAccess
             Effect: Deny
             NotAction:
@@ -76,10 +69,6 @@ Resources:
               - 's3:PutBucketPolicy'
               - 's3:GetBucketPolicy'
               - 's3:ListAllMyBuckets'
-              - 'sqs:SetQueueAttributes'
-              - 'sqs:GetQueueAttributes'
-              - 'sqs:ListQueues'
-              - 'sqs:GetQueueUrl'
             Resource: '*'
             Condition:
               StringLike:
@@ -93,7 +82,6 @@ Resources:
               - 'cloudtrail:DeleteTrail'
               - 'cloudtrail:StopLogging'
               - 'cloudtrail:UpdateTrail'
-              - 'aws-portal:*'
               - 'budgets:*'
               - 'ce:*'
               - 'cur:*'
@@ -137,24 +125,6 @@ Resources:
                 "s3:BlockPublicPolicy": "true"
                 "s3:IgnorePublicAcls": "true"
                 "s3:RestrictPublicBuckets": "true"
-
-          - Sid: DenySensitiveActionsWithoutMFA
-            Effect: Deny
-            Action:
-              - "aws-portal:ModifyBilling"
-              - "aws-portal:ModifyPaymentMethods"
-              - "iam:DeleteUser"
-              - "iam:UpdateAccountPasswordPolicy"
-              - "organizations:LeaveOrganization"
-            Resource: "*"
-            Condition:
-              BoolIfExists:
-                "aws:MultiFactorAuthPresent": "false"
-              ArnNotLike:
-                "aws:PrincipalARN":
-                  - "arn:aws:iam::*:role/AWSCloudFormationStackSetExecutionRole"
-                  - "arn:aws:iam::*:role/CloudFormationExecutionRole"
-                  - "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_AdministratorAccess_*"
 
           # Prevent irreversible data lock-in actions
           # These can lock data making it impossible to delete or modify
