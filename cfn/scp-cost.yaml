@@ -72,6 +72,20 @@ Resources:
               - 'dynamodb:CreateTableReplica'
             Resource: '*'
 
+          # Block DynamoDB Contributor Insights - fixed monthly charge per rule
+          - Sid: DenyDynamoDBContributorInsights
+            Effect: Deny
+            Action:
+              - 'dynamodb:UpdateContributorInsights'
+            Resource: '*'
+
+          # Block S3 Storage Lens configurations - the advanced tier has extra charges
+          - Sid: DenyS3StorageLensConfiguration
+            Effect: Deny
+            Action:
+              - 's3:PutStorageLensConfiguration'
+            Resource: '*'
+
           # Block EventBridge archives - storage costs accumulate if forgotten
           - Sid: DenyEventBridgeArchive
             Effect: Deny
