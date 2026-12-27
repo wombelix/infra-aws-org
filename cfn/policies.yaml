@@ -185,6 +185,25 @@ Resources:
       TargetIds:
         - !Ref OrganizationRootId
 
+  # Turns on all four S3 Block Public Access settings, accounts can't override it
+  # Why: Prevents public buckets, the policy type S3_POLICY must be enabled first
+  S3BlockPublicAccess:
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Type: AWS::Organizations::Policy
+    Properties:
+      Type: S3_POLICY
+      Name: S3BlockPublicAccess
+      Description: |
+        Blocks public access to all S3 buckets.
+        See: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_s3.html
+      Content:
+        s3_attributes:
+          public_access_block_configuration:
+            '@@assign': all
+      TargetIds:
+        - !Ref OrganizationRootId
+
 Outputs:
   BasicTaggingStandardsPolicyId:
     Description: Basic Tagging Standards Policy ID
@@ -209,3 +228,9 @@ Outputs:
     Value: !Ref EC2SecurityDefaults
     Export:
       Name: !Sub "${AWS::StackName}-EC2SecurityDefaults-PolicyId"
+
+  S3BlockPublicAccessPolicyId:
+    Description: S3 Block Public Access Policy ID
+    Value: !Ref S3BlockPublicAccess
+    Export:
+      Name: !Sub "${AWS::StackName}-S3BlockPublicAccess-PolicyId"

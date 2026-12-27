@@ -85,7 +85,7 @@ aws cloudformation describe-stacks \
   late
 * `stack-deployment-iac.yaml` - the account vending parts below
 * `stack-deployment-policies.yaml` - tag policy, AI services opt-out, chatbot
-  policy and EC2 declarative policy on the root
+  policy, EC2 declarative policy and S3 Block Public Access on the root
 * `stack-deployment-rcp.yaml` - RCPs on the root: secure transport,
   no customer-provided S3 encryption keys, org-only access, confused deputy
   protection and approved OIDC providers only
