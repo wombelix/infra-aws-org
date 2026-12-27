@@ -63,10 +63,9 @@ overrides its fix plan.
 
 ### Next steps
 
-1. Continue on `review` with item 9 of
-   [Suggested order of work](#suggested-order-of-work). Everything on the
-   branch must work with a merge alone, see [Merge order](#merge-order).
-2. Merge, then the steps in [Merge order](#merge-order).
+1. Merge `review`. Everything that can go in before the merge is done, and the
+   branch works with a merge alone.
+2. The steps in [Merge order](#merge-order).
 3. Last: H1, GitHub side. Signed commits with GPG, then the ruleset for
    `main`. The YubiKey changes need the Admin PIN, which is only available on
    an airgapped system. Setup in the status of H1. The ruleset is for this
@@ -94,6 +93,7 @@ These also depend on it:
 
 * H3 needs new permissions for the CloudFormation role. Add them to
   `cfn/iam-cfn-roles.yaml` and push the trail stack after step 2.
+* L14 needs new permissions too, in the same way as H3.
 * M1 and M3 come after the merge. The policy type `S3_POLICY` is not enabled on
   the root, see open check C3. Enable it first, then push the policy:
 
@@ -1444,7 +1444,7 @@ settings which tokens exist and remove unused ones.
 6. Done: M2, live after the merge. H3 after the merge.
 7. M1, then M3, after the merge.
 8. Done: M8, M5 and M9, live after the merge.
-9. Low findings, in any order.
+9. Done: low findings, live after the merge. L14 after the merge.
 
 ## How the facts were verified
 
@@ -1465,10 +1465,11 @@ settings which tokens exist and remove unused ones.
   To repeat:
 
   ```bash
-  ruby -ryaml -rjson -e '
+  ruby -ryaml -rjson -rdate -e '
   ARGV.each do |f|
     src = File.read(f).gsub(/!(Ref|Sub|GetAtt)\s+/, "")
-    YAML.safe_load(src)["Resources"].each do |name, res|
+    data = YAML.safe_load(src, permitted_classes: [Date])
+    data["Resources"].each do |name, res|
       content = res.dig("Properties", "Content")
       next unless content
       puts "#{f} #{name} #{JSON.generate(content).length}"
