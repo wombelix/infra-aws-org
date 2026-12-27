@@ -252,8 +252,8 @@ These were agreed with the repository owner on 2026-12-16.
 | L1 | Low | Comments that contradict the code | this | Done, live after merge |
 | L2 | Low | Tag policy is not enforced and one stack violates it | this | Done, live after merge |
 | L3 | Low | Statements without effect today | this | Done, live after merge |
-| L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Open |
-| L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Open |
+| L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Partly done |
+| L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Done, live after merge |
 | L6 | Low | EC2 declarative policy can be stricter | this | Done, live after merge |
 | L7 | Low | Checks do not run in CI | all three | Open |
 | L8 | Low | Vending role details | this | Open |
@@ -1029,9 +1029,9 @@ for the day the service is allowed.
 
 ### L4 Hardcoded OIDC thumbprint
 
-Status 2026-12-22: open. The thumbprint in the management account is removed
-with M4. Left are the StackSet template in `cfn/iac.yaml:74` and
-`infra-automation/cfn/iac.yaml:68`.
+Status 2026-12-27: done in this repo on the branch `review`, live after the
+merge. Left is `infra-automation/cfn/iac.yaml:68`, a separate step because the
+provider there is in use.
 
 Where: `cfn/iac.yaml:73-74`, `cfn/iac.yaml:174-175` and
 `infra-automation/cfn/iac.yaml:78-79`.
@@ -1045,9 +1045,10 @@ replace the provider.
 
 ### L5 Inconsistent DeletionPolicy and stack tags
 
-Status 2026-12-22: open. `GitHubOIDCProvider` and
-`OpenTofuRemoteBackendAccessRole` are removed by M4 and need no
-`DeletionPolicy`.
+Status 2026-12-27: done on the branch `review`, live after the merge.
+`GitHubOIDCProviderStackSet` and `AccountVendingRole` are retained on a stack
+delete. `GitHubOIDCProvider` and `OpenTofuRemoteBackendAccessRole` are removed
+by M4 and need no `DeletionPolicy`.
 
 * `cfn/iac.yaml:142-187`: `GitHubOIDCProviderStackSet` has no
   `DeletionPolicy: Retain`. `ProjectRoleStackSet` has it. A stack delete
