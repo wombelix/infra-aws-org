@@ -255,10 +255,10 @@ These were agreed with the repository owner on 2026-12-16.
 | L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Partly done |
 | L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Done, live after merge |
 | L6 | Low | EC2 declarative policy can be stricter | this | Done, live after merge |
-| L7 | Low | Checks do not run in CI | all three | Open |
+| L7 | Low | Checks do not run in CI | all three | Partly done |
 | L8 | Low | Vending role details | this | Open |
 | L9 | Low | MFA statement exempts roles by name | this | Done, live after merge |
-| L10 | Low | Wide entries in the service allow list | this | Partly done |
+| L10 | Low | Wide entries in the service allow list | this | Done, live after merge |
 | L11 | Low | RCP action lists lag behind the supported services | this | Done, live after merge |
 | L12 | Low | Cost anomaly threshold is a percentage only | this | Done, live after merge |
 | L13 | Low | Suspended accounts keep costing money | this | Open |
@@ -1079,8 +1079,10 @@ change.
 
 ### L7 Checks do not run in CI
 
-Status 2026-12-22: open here and in `infra-automation`. `git-repo-mgmt` runs
-pre-commit on pull requests in `.github/workflows/pre-commit.yml`.
+Status 2026-12-27: done in this repo on the branch `review`.
+`.github/workflows/pre-commit.yml` runs the hooks on pull requests. Left is
+`infra-automation`. The IAM Access Analyzer check is left out, it needs a new
+AWS role for GitHub.
 
 Where: `.pre-commit-config.yaml` and `.github/workflows/`.
 
@@ -1133,9 +1135,10 @@ exemption and the two IAM actions.
 
 ### L10 Wide entries in the service allow list
 
-Status 2026-12-27: partly done on the branch `review`, live after the merge.
-`organizations:*` is reduced to `Describe*` and `List*`. Left is `sso:*`. Check
-in CloudTrail which `sso` actions the member accounts use before reducing it.
+Status 2026-12-27: done on the branch `review`, live after the merge.
+`organizations:*` is reduced to `Describe*` and `List*`, `sso:*` to
+`Describe*`, `Get*` and `List*`. CloudTrail in the automation account shows
+only `sso:ListInstances` in 90 days, in `eu-central-1` and `eu-west-1`.
 
 Where: `cfn/scp-cost.yaml:30-57`.
 
