@@ -188,6 +188,69 @@ Resources:
                 Resource:
                   - !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:Notifications"
                   - !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:Notifications:*"
+              # Stopping or deleting the trail is not allowed, do that by hand
+              - Sid: CloudTrailManagement
+                Effect: Allow
+                Action:
+                  - cloudtrail:CreateTrail
+                  - cloudtrail:UpdateTrail
+                  - cloudtrail:StartLogging
+                  - cloudtrail:PutEventSelectors
+                  - cloudtrail:AddTags
+                  - cloudtrail:RemoveTags
+                  - cloudtrail:GetTrail
+                  - cloudtrail:GetTrailStatus
+                  - cloudtrail:GetEventSelectors
+                  - cloudtrail:GetInsightSelectors
+                  - cloudtrail:ListTags
+                Resource: !Sub "arn:aws:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/organization-trail"
+              # Deleting the bucket is not allowed, do that by hand
+              - Sid: CloudTrailBucketManagement
+                Effect: Allow
+                Action:
+                  - s3:CreateBucket
+                  - s3:ListBucket
+                  - s3:ListTagsForResource
+                  - s3:TagResource
+                  - s3:UntagResource
+                  - s3:GetBucket*
+                  - s3:Get*Configuration
+                  - s3:PutBucketOwnershipControls
+                  - s3:PutBucketPolicy
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:PutBucketTagging
+                  - s3:PutBucketVersioning
+                  - s3:PutEncryptionConfiguration
+                  - s3:PutLifecycleConfiguration
+                Resource: arn:aws:s3:::dominik-wombacher-org-cloudtrail
+              # Deleting an analyzer is not allowed, do that by hand
+              - Sid: AccessAnalyzerManagement
+                Effect: Allow
+                Action:
+                  - access-analyzer:CreateAnalyzer
+                  - access-analyzer:UpdateAnalyzer
+                  - access-analyzer:GetAnalyzer
+                  - access-analyzer:ListArchiveRules
+                  - access-analyzer:TagResource
+                  - access-analyzer:UntagResource
+                Resource: !Sub "arn:aws:access-analyzer:${AWS::Region}:${AWS::AccountId}:analyzer/*"
+              - Sid: ServiceLinkedRoles
+                Effect: Allow
+                Action:
+                  - iam:CreateServiceLinkedRole
+                  - iam:GetRole
+                Resource:
+                  - !Sub "arn:aws:iam::${AWS::AccountId}:role/aws-service-role/cloudtrail.amazonaws.com/AWSServiceRoleForCloudTrail"
+                  - !Sub "arn:aws:iam::${AWS::AccountId}:role/aws-service-role/access-analyzer.amazonaws.com/AWSServiceRoleForAccessAnalyzer"
+              # These list actions support no resource
+              - Sid: AuditListActions
+                Effect: Allow
+                Action:
+                  - access-analyzer:ListAnalyzers
+                  - cloudtrail:DescribeTrails
+                  - cloudtrail:ListTrails
+                  - organizations:ListDelegatedAdministrators
+                Resource: "*"
 
   # Allows CodeConnections to sync Git repositories with CloudFormation stacks
   CloudFormationGitSyncRole:
