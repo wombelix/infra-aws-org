@@ -252,7 +252,7 @@ These were agreed with the repository owner on 2026-12-16.
 | L1 | Low | Comments that contradict the code | this | Done, live after merge |
 | L2 | Low | Tag policy is not enforced and one stack violates it | this | Done, live after merge |
 | L3 | Low | Statements without effect today | this | Done, live after merge |
-| L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Done, live after merge |
+| L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Rejected |
 | L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Done, live after merge |
 | L6 | Low | EC2 declarative policy can be stricter | this | Done, live after merge |
 | L7 | Low | Checks do not run in CI | all three | Done, live after merge |
@@ -1029,11 +1029,11 @@ for the day the service is allowed.
 
 ### L4 Hardcoded OIDC thumbprint
 
-Status 2026-12-27: done in this repo on the branch `review`, live after the
-merge. The thumbprint in `infra-automation/cfn/iac.yaml` stays. AWS does not
-use it to validate GitHub, and the CloudFormation role there lacks permissions
-to update the provider, such as `iam:UpdateOpenIDConnectProvider`. A failed
-update is a risk for a provider that is in use. Source:
+Status 2026-12-27: rejected, the thumbprint stays in both repos. The removal
+failed after the merge of `review` and the stack `stack-deployment-iac` rolled
+back. The update of an existing provider sends an empty list, and IAM rejects
+it with "Value at 'thumbprintList' failed to satisfy constraint". AWS does not
+use the thumbprint to validate GitHub, so keeping it does no harm. Source:
 <https://docs.aws.amazon.com/sdk-for-go/api/service/iam/index.html>
 
 Where: `cfn/iac.yaml:73-74`, `cfn/iac.yaml:174-175` and
@@ -1051,7 +1051,8 @@ replace the provider.
 Status 2026-12-27: done on the branch `review`, live after the merge.
 `GitHubOIDCProviderStackSet` and `AccountVendingRole` are retained on a stack
 delete. `GitHubOIDCProvider` and `OpenTofuRemoteBackendAccessRole` are removed
-by M4 and need no `DeletionPolicy`.
+by M4 and need no `DeletionPolicy`. `CAPABILITY_IAM` stays, so that the
+properties of the StackSet do not change.
 
 * `cfn/iac.yaml:142-187`: `GitHubOIDCProviderStackSet` has no
   `DeletionPolicy: Retain`. `ProjectRoleStackSet` has it. A stack delete
@@ -1322,11 +1323,14 @@ Results from 2026-12-22:
   automation account has the expected roles. Account `708690359763`
   (`wombelix`) was not checked, because `OrganizationAccountAccessRole`
   cannot be assumed there. It is the only other account in the organization.
-* C10: not possible yet, no project account exists. The fix in M8 is useful
-  in both cases.
+* C10: not run. The note that no project account exists was wrong, see the
+  results from 2026-12-27. The fix in M8 is useful in both cases.
 
 Results from 2026-12-27:
 
+* C10, partly: account `708690359763` (`wombelix`) is in the Projects OU and
+  has a stack instance of `GitHubOIDCProvider`. The service role of the stack
+  was not checked.
 * C3, only the policy types: `AISERVICES_OPT_OUT_POLICY`, `CHATBOT_POLICY`,
   `DECLARATIVE_POLICY_EC2`, `RESOURCE_CONTROL_POLICY`,
   `SERVICE_CONTROL_POLICY` and `TAG_POLICY` are enabled. `S3_POLICY` is not.
