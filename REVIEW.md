@@ -249,12 +249,12 @@ These were agreed with the repository owner on 2026-12-16.
 | M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Done, live after merge |
 | M8 | Medium | StackSet stacks in project accounts are not protected | this | Done, live after merge |
 | M9 | Medium | Cost gaps inside allowed services | this | Done, live after merge |
-| L1 | Low | Comments that contradict the code | this | Partly done |
-| L2 | Low | Tag policy is not enforced and one stack violates it | this | Open |
+| L1 | Low | Comments that contradict the code | this | Done, live after merge |
+| L2 | Low | Tag policy is not enforced and one stack violates it | this | Done, live after merge |
 | L3 | Low | Statements without effect today | this | Open |
 | L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Open |
 | L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Open |
-| L6 | Low | EC2 declarative policy can be stricter | this | Open |
+| L6 | Low | EC2 declarative policy can be stricter | this | Done, live after merge |
 | L7 | Low | Checks do not run in CI | all three | Open |
 | L8 | Low | Vending role details | this | Open |
 | L9 | Low | MFA statement exempts roles by name | this | Open |
@@ -965,16 +965,19 @@ Fix plan:
 
 ### L1 Comments that contradict the code
 
-* `cfn/policies.yaml:79` and the policy description say that child OUs can
-  override the AI opt-out. The policy sets
+* Done: `cfn/policies.yaml:79` and the policy description said that child OUs
+  can override the AI opt-out. The policy sets
   `@@operators_allowed_for_child_policies` to `@@none`, so they cannot.
-  Fix the comment and the description.
 * Done with L12: `cfn/budget.yaml:123` said "above $5 threshold". The
   expression was `ANOMALY_TOTAL_IMPACT_PERCENTAGE` greater or equal 10.
 * Done with M2: `cfn/rcp.yaml:61-62` explained the `cf-templates-*`
   exception.
 
 ### L2 Tag policy is not enforced and one stack violates it
+
+Status 2026-12-27: done on the branch `review`, live after the merge. The
+policy stays without enforcement, a comment says so. `IaC` is an allowed value
+and `environment` has the same lock as the other keys.
 
 Where: `cfn/policies.yaml:16-77` and `stack-deployment-iac.yaml:19`.
 
@@ -1047,6 +1050,11 @@ Status 2026-12-22: open. `GitHubOIDCProvider` and
   `CAPABILITY_NAMED_IAM`.
 
 ### L6 EC2 declarative policy can be stricter
+
+Status 2026-12-27: done on the branch `review`, live after the merge. Only
+`snapshot_block_public_access` is changed. `image_block_public_access` has no
+value `block_all_sharing`. Source:
+<https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ec2_syntax.html>
 
 Where: `cfn/policies.yaml:145-180`.
 
