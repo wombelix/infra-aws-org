@@ -44,6 +44,8 @@ Resources:
               - 'sqs:*'
               - 'secretsmanager:*'
               - 'kms:*'
+              - 'dynamodb:*'
+              - 'sns:*'
             Resource: '*'
             Condition:
               BoolIfExists:
