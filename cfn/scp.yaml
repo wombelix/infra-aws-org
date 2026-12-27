@@ -246,6 +246,22 @@ Resources:
             Condition:
               ArnNotLike:
                 'aws:PrincipalArn': 'arn:aws:iam::*:role/stacksets-exec-*'
+          # The stacks own the vended roles and the OIDC provider
+          - Sid: ProtectStackSetStacks
+            Effect: Deny
+            Action:
+              - 'cloudformation:UpdateStack'
+              - 'cloudformation:DeleteStack'
+              - 'cloudformation:RollbackStack'
+              - 'cloudformation:ContinueUpdateRollback'
+              - 'cloudformation:CreateChangeSet'
+              - 'cloudformation:ExecuteChangeSet'
+              - 'cloudformation:SetStackPolicy'
+              - 'cloudformation:UpdateTerminationProtection'
+            Resource: 'arn:aws:cloudformation:*:*:stack/StackSet-*'
+            Condition:
+              ArnNotLike:
+                'aws:PrincipalArn': 'arn:aws:iam::*:role/stacksets-exec-*'
       TargetIds:
         - !Ref AwsOrgOUIdProjects
 
