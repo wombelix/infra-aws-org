@@ -120,7 +120,7 @@ Resources:
       MonitorDimension: SERVICE
 
   # Cost anomaly subscription for sns topic
-  # Why: Get notified of cost anomalies above $5 threshold
+  # Why: Get notified of cost anomalies with an impact of at least 1 USD
   CostAnomalyDefaultServicesSubscription:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
@@ -136,9 +136,9 @@ Resources:
       ThresholdExpression: |
         {
           "Dimensions": {
-            "Key": "ANOMALY_TOTAL_IMPACT_PERCENTAGE",
+            "Key": "ANOMALY_TOTAL_IMPACT_ABSOLUTE",
             "MatchOptions": [ "GREATER_THAN_OR_EQUAL" ],
-            "Values": [ "10" ]
+            "Values": [ "1" ]
           }
         }
 
