@@ -258,8 +258,8 @@ These were agreed with the repository owner on 2026-12-16.
 | L7 | Low | Checks do not run in CI | all three | Open |
 | L8 | Low | Vending role details | this | Open |
 | L9 | Low | MFA statement exempts roles by name | this | Done, live after merge |
-| L10 | Low | Wide entries in the service allow list | this | Open |
-| L11 | Low | RCP action lists lag behind the supported services | this | Open |
+| L10 | Low | Wide entries in the service allow list | this | Partly done |
+| L11 | Low | RCP action lists lag behind the supported services | this | Done, live after merge |
 | L12 | Low | Cost anomaly threshold is a percentage only | this | Done, live after merge |
 | L13 | Low | Suspended accounts keep costing money | this | Open |
 | L14 | Low | No IAM Access Analyzer for external access | this | Open |
@@ -1133,6 +1133,10 @@ exemption and the two IAM actions.
 
 ### L10 Wide entries in the service allow list
 
+Status 2026-12-27: partly done on the branch `review`, live after the merge.
+`organizations:*` is reduced to `Describe*` and `List*`. Left is `sso:*`. Check
+in CloudTrail which `sso` actions the member accounts use before reducing it.
+
 Where: `cfn/scp-cost.yaml:30-57`.
 
 * `organizations:*`: member accounts need read actions at most. Reduce to
@@ -1145,6 +1149,14 @@ Where: `cfn/scp-cost.yaml:30-57`.
   console policy editor call it. Add it if the denial shows up.
 
 ### L11 RCP action lists lag behind the supported services
+
+Status 2026-12-27: done on the branch `review`, live after the merge.
+`EnforceSecureTransport` now also covers `dynamodb` and `sns`. The same list as
+in `EnforceOrgIdentities` is not needed. A connection test on port 80 in
+`eu-central-1` and `eu-west-1` got an answer only from `s3`, `sqs`, `sns` and
+`dynamodb`. The other services on the list do not accept HTTP. `dsql` was
+tested in `eu-central-1` only. Compare the lists again when a service is added
+to the cost allow list.
 
 Where: `cfn/rcp.yaml:38-159`.
 
