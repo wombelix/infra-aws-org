@@ -70,20 +70,6 @@ Resources:
             Condition:
               'Null':
                 's3:x-amz-server-side-encryption-customer-algorithm': 'false'
-          - Sid: DenyS3PublicAccess
-            Effect: Deny
-            Principal: '*'
-            Action:
-              - 's3:PutBucketAcl'
-              - 's3:PutBucketPolicy'
-              - 's3:PutObjectAcl'
-            Resource: '*'
-            Condition:
-              StringEquals:
-                's3:x-amz-acl':
-                  - 'public-read'
-                  - 'public-read-write'
-                  - 'authenticated-read'
           # Based on the AWS sample identity_perimeter_rcp.json, without exceptions
           # https://github.com/aws-samples/data-perimeter-policy-examples/tree/main/resource_control_policies
           # sts:GetCallerIdentity needs no permissions, SAML/OIDC federation is controlled elsewhere

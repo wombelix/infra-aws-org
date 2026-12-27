@@ -115,17 +115,6 @@ Resources:
               - 'rolesanywhere:UntagResource'
             Resource: '*'
 
-          - Sid: DenyS3PutAccountPublicAccessBlockIfNotStrict
-            Effect: Deny
-            Action: "s3:PutAccountPublicAccessBlock"
-            Resource: "*"
-            Condition:
-              StringNotEquals:
-                "s3:BlockPublicAcls": "true"
-                "s3:BlockPublicPolicy": "true"
-                "s3:IgnorePublicAcls": "true"
-                "s3:RestrictPublicBuckets": "true"
-
           # Prevent irreversible data lock-in actions
           # These can lock data making it impossible to delete or modify
           # See: https://github.com/iann0036/iam-actions-cost
