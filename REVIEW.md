@@ -63,7 +63,7 @@ overrides its fix plan.
 
 ### Next steps
 
-1. Continue on `review` with item 8 of
+1. Continue on `review` with item 9 of
    [Suggested order of work](#suggested-order-of-work). Everything on the
    branch must work with a merge alone, see [Merge order](#merge-order).
 2. Merge, then the steps in [Merge order](#merge-order).
@@ -248,7 +248,7 @@ These were agreed with the repository owner on 2026-12-16.
 | M6 | Medium | CloudFormation role trust and permissions are too wide | this | Open |
 | M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Done, live after merge |
 | M8 | Medium | StackSet stacks in project accounts are not protected | this | Done, live after merge |
-| M9 | Medium | Cost gaps inside allowed services | this | Open |
+| M9 | Medium | Cost gaps inside allowed services | this | Done, live after merge |
 | L1 | Low | Comments that contradict the code | this | Open |
 | L2 | Low | Tag policy is not enforced and one stack violates it | this | Open |
 | L3 | Low | Statements without effect today | this | Open |
@@ -915,6 +915,16 @@ Check after the fix: park one account and remove one account through
 
 ### M9 Cost gaps inside allowed services
 
+Status 2026-12-27: done on the branch `review`, live after the merge.
+
+* Denied: `dynamodb:UpdateContributorInsights`, because of a fixed monthly
+  charge per rule, and `s3:PutStorageLensConfiguration`, because the advanced
+  tier has extra charges. The second one also blocks additional free
+  dashboards.
+* Accepted: all other rows of the table below. They are pay per use, protect
+  data, are used by `infra-automation` or cannot be blocked. The prices of
+  EventBridge API destinations and global endpoints were not checked.
+
 Where: `cfn/scp-cost.yaml:27-109`.
 
 Problem: the allow list limits spend to a few services. Inside them, some
@@ -1359,7 +1369,7 @@ settings which tokens exist and remove unused ones.
    after the merge.
 6. Done: M2, live after the merge. H3 after the merge.
 7. M1, then M3, after the merge.
-8. Done: M8 and M5, live after the merge. Next: M9.
+8. Done: M8, M5 and M9, live after the merge.
 9. Low findings, in any order.
 
 ## How the facts were verified
