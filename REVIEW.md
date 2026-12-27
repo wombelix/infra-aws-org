@@ -261,8 +261,8 @@ These were agreed with the repository owner on 2026-12-16.
 | L10 | Low | Wide entries in the service allow list | this | Done, live after merge |
 | L11 | Low | RCP action lists lag behind the supported services | this | Done, live after merge |
 | L12 | Low | Cost anomaly threshold is a percentage only | this | Done, live after merge |
-| L13 | Low | Suspended accounts keep costing money | this | Open |
-| L14 | Low | No IAM Access Analyzer for external access | this | Open |
+| L13 | Low | Suspended accounts keep costing money | this | Done |
+| L14 | Low | No IAM Access Analyzer for external access | this | Open, after merge |
 | L15 | Low | Glacier transition for old state versions | `infra-automation` | Open |
 | L16 | Low | Account and org IDs are public | all three | Accepted |
 
@@ -1205,6 +1205,9 @@ README: budget data is updated up to three times a day, so an alert can be
 
 ### L13 Suspended accounts keep costing money
 
+Status 2026-12-27: done. The README of `git-repo-mgmt` says to delete stored
+data and KMS keys before parking an account.
+
 Where: `cfn/scp.yaml:252-272`.
 
 The deny-all SCP blocks API calls. Stored data, KMS keys and tables in a
@@ -1213,6 +1216,12 @@ except `stacksets-exec-*`. Add a step to the parking process in
 `git-repo-mgmt`: empty the account before the move, or close it.
 
 ### L14 No IAM Access Analyzer for external access
+
+Status 2026-12-27: open, planned for after the merge. External access analyzers
+have no additional charge. Source:
+<https://aws.amazon.com/iam/access-analyzer/pricing/>
+The CloudFormation role needs new permissions first, so it follows step 2 of
+the merge order, like H3.
 
 An organization analyzer for external access reports resources that are
 shared outside the org. It would act as a detective control next to the
