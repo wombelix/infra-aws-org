@@ -61,6 +61,7 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
+              # Policy types and service access are enabled by hand
               - Sid: OrganizationsPolicies
                 Effect: Allow
                 Action:
@@ -74,10 +75,6 @@ Resources:
                   - organizations:DescribeOrganizationalUnit
                   - organizations:DescribePolicy
                   - organizations:DetachPolicy
-                  - organizations:DisableAWSServiceAccess
-                  - organizations:DisablePolicyType
-                  - organizations:EnableAWSServiceAccess
-                  - organizations:EnablePolicyType
                   - organizations:ListAccounts
                   - organizations:ListAccountsForParent
                   - organizations:ListAWSServiceAccessForOrganization
@@ -114,30 +111,14 @@ Resources:
                   - ce:TagResource
                   - ce:ListTagsForResource
                 Resource: "*"
-              - Sid: CloudFormationManagement
+              - Sid: CloudFormationTemplateSummary
                 Effect: Allow
-                Action:
-                  - cloudformation:CreateChangeSet
-                  - cloudformation:CreateStack
-                  - cloudformation:DeleteChangeSet
-                  - cloudformation:DeleteStack
-                  - cloudformation:DescribeChangeSet
-                  - cloudformation:DescribeStackEvents
-                  - cloudformation:DescribeStackResources
-                  - cloudformation:DescribeStacks
-                  - cloudformation:ExecuteChangeSet
-                  - cloudformation:GetTemplate
-                  - cloudformation:ListChangeSets
-                  - cloudformation:ListStacks
-                  - cloudformation:UpdateStack
-                  - cloudformation:ValidateTemplate
-                  - cloudformation:GetTemplateSummary
+                Action: cloudformation:GetTemplateSummary
                 Resource: "*"
+              # Creating or deleting a StackSet is not allowed, do that by hand
               - Sid: CloudFormationStackSetManagement
                 Effect: Allow
                 Action:
-                  - cloudformation:CreateStackSet
-                  - cloudformation:DeleteStackSet
                   - cloudformation:UpdateStackSet
                   - cloudformation:DescribeStackSet
                   - cloudformation:DescribeStackSetOperation
@@ -150,34 +131,35 @@ Resources:
                   - cloudformation:ListStackInstances
                   - cloudformation:TagResource
                   - cloudformation:UntagResource
-                Resource: "*"
-              - Sid: IAMOIDCProviderManagement
-                Effect: Allow
-                Action:
-                  - iam:CreateOpenIDConnectProvider
-                  - iam:DeleteOpenIDConnectProvider
-                  - iam:GetOpenIDConnectProvider
-                  - iam:UpdateOpenIDConnectProviderThumbprint
-                  - iam:AddClientIDToOpenIDConnectProvider
-                  - iam:RemoveClientIDFromOpenIDConnectProvider
-                  - iam:TagOpenIDConnectProvider
-                  - iam:UntagOpenIDConnectProvider
-                Resource: "*"
+                Resource:
+                  - !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stackset/ProjectRole:*"
+                  - !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stackset/GitHubOIDCProvider:*"
+                  - !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stackset-target/ProjectRole:*"
+                  - !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stackset-target/GitHubOIDCProvider:*"
+                  - !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:type/resource/*"
+              # Changes to the role need the permissions boundary
               - Sid: IAMRoleManagement
                 Effect: Allow
                 Action:
                   - iam:CreateRole
                   - iam:DeleteRole
-                  - iam:GetRole
                   - iam:UpdateRole
                   - iam:UpdateAssumeRolePolicy
-                  - iam:TagRole
-                  - iam:UntagRole
-                  - iam:ListRoleTags
                   - iam:PutRolePolicy
                   - iam:DeleteRolePolicy
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/AccountVendingRole"
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref OrgRolePermissionsBoundary
+              - Sid: IAMRoleReadAndTag
+                Effect: Allow
+                Action:
+                  - iam:GetRole
                   - iam:GetRolePolicy
-                Resource: "*"
+                  - iam:ListRoleTags
+                  - iam:TagRole
+                  - iam:UntagRole
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/AccountVendingRole"
               # Only this boundary can be attached, and only to this role
               - Sid: IAMAttachPermissionsBoundary
                 Effect: Allow
@@ -203,7 +185,9 @@ Resources:
                   - sns:Unsubscribe
                   - sns:GetSubscriptionAttributes
                   - sns:SetSubscriptionAttributes
-                Resource: "*"
+                Resource:
+                  - !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:Notifications"
+                  - !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:Notifications:*"
 
   # Allows CodeConnections to sync Git repositories with CloudFormation stacks
   CloudFormationGitSyncRole:
