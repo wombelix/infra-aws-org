@@ -249,7 +249,7 @@ These were agreed with the repository owner on 2026-12-16.
 | M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Done, live after merge |
 | M8 | Medium | StackSet stacks in project accounts are not protected | this | Done, live after merge |
 | M9 | Medium | Cost gaps inside allowed services | this | Done, live after merge |
-| L1 | Low | Comments that contradict the code | this | Open |
+| L1 | Low | Comments that contradict the code | this | Partly done |
 | L2 | Low | Tag policy is not enforced and one stack violates it | this | Open |
 | L3 | Low | Statements without effect today | this | Open |
 | L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Open |
@@ -260,7 +260,7 @@ These were agreed with the repository owner on 2026-12-16.
 | L9 | Low | MFA statement exempts roles by name | this | Open |
 | L10 | Low | Wide entries in the service allow list | this | Open |
 | L11 | Low | RCP action lists lag behind the supported services | this | Open |
-| L12 | Low | Cost anomaly threshold is a percentage only | this | Open |
+| L12 | Low | Cost anomaly threshold is a percentage only | this | Done, live after merge |
 | L13 | Low | Suspended accounts keep costing money | this | Open |
 | L14 | Low | No IAM Access Analyzer for external access | this | Open |
 | L15 | Low | Glacier transition for old state versions | `infra-automation` | Open |
@@ -969,9 +969,8 @@ Fix plan:
   override the AI opt-out. The policy sets
   `@@operators_allowed_for_child_policies` to `@@none`, so they cannot.
   Fix the comment and the description.
-* `cfn/budget.yaml:123` says "above $5 threshold". The expression is
-  `ANOMALY_TOTAL_IMPACT_PERCENTAGE` greater or equal 10. Fix together with
-  L12.
+* Done with L12: `cfn/budget.yaml:123` said "above $5 threshold". The
+  expression was `ANOMALY_TOTAL_IMPACT_PERCENTAGE` greater or equal 10.
 * Done with M2: `cfn/rcp.yaml:61-62` explained the `cf-templates-*`
   exception.
 
@@ -1141,6 +1140,11 @@ Where: `cfn/rcp.yaml:38-159`.
   counts as one. Two own RCPs are attached today.
 
 ### L12 Cost anomaly threshold is a percentage only
+
+Status 2026-12-27: done on the branch `review`, live after the merge. The
+alert triggers at an impact of at least 1 USD. A combination with the
+percentage through "or" would keep the alerts for a few cents. The README note
+about the delay of budget data is left.
 
 Where: `cfn/budget.yaml:122-143`.
 
