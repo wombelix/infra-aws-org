@@ -244,7 +244,7 @@ These were agreed with the repository owner on 2026-12-16.
 | M2 | Medium | `EnforceEncryption` RCP adds breakage and no protection | this | Done, live after merge |
 | M3 | Medium | `DenyS3PublicAccess` RCP covers only part of what its name says | this | Open |
 | M4 | Medium | KMS statement with an alias ARN grants nothing | this | Done, live after merge |
-| M5 | Medium | Region exemption list is out of step with the allow list | this | Open |
+| M5 | Medium | Region exemption list is out of step with the allow list | this | Done, live after merge |
 | M6 | Medium | CloudFormation role trust and permissions are too wide | this | Open |
 | M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Done, live after merge |
 | M8 | Medium | StackSet stacks in project accounts are not protected | this | Done, live after merge |
@@ -757,6 +757,10 @@ Fix plan:
    ```
 
 ### M5 Region exemption list is out of step with the allow list
+
+Status 2026-12-27: done on the branch `review`, live after the merge.
+`cloudtrail:LookupEvents` is not added, the trail from H3 records the events
+of global services.
 
 Where: `cfn/scp.yaml:33-80`, statement `DenyAllOutsideEU`, and
 `cfn/scp-cost.yaml:27-57`, statement `DenyServicesNotAllowed`.
@@ -1355,7 +1359,7 @@ settings which tokens exist and remove unused ones.
    after the merge.
 6. Done: M2, live after the merge. H3 after the merge.
 7. M1, then M3, after the merge.
-8. Done: M8, live after the merge. Next: M5, then M9.
+8. Done: M8 and M5, live after the merge. Next: M9.
 9. Low findings, in any order.
 
 ## How the facts were verified
