@@ -263,7 +263,7 @@ These were agreed with the repository owner on 2026-12-16.
 | L12 | Low | Cost anomaly threshold is a percentage only | this | Done, live after merge |
 | L13 | Low | Suspended accounts keep costing money | this | Done |
 | L14 | Low | No IAM Access Analyzer for external access | this | Open, after merge |
-| L15 | Low | Glacier transition for old state versions | `infra-automation` | Open |
+| L15 | Low | Glacier transition for old state versions | `infra-automation` | Done |
 | L16 | Low | Account and org IDs are public | all three | Accepted |
 
 ## High findings
@@ -1231,6 +1231,11 @@ add an analyzer with the organization as zone of trust in the management
 account.
 
 ### L15 Glacier transition for old state versions
+
+Status 2026-12-27: done in `infra-automation`. The transition is removed for
+both buckets. It saved less than 0.001 USD per month for 36 MB, and a version
+in Glacier takes hours to restore. The 71 versions already in Glacier stay
+there.
 
 Where: `infra-automation/cfn/iac.yaml:104-106`.
 
