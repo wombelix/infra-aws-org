@@ -41,7 +41,8 @@ Resources:
               - 'health:*'
               - 'iam:*'
               - 'kms:*'
-              - 'organizations:*'
+              - 'organizations:Describe*'
+              - 'organizations:List*'
               - 's3:*'
               - 'signin:*'
               # Parameter Store only, no other Systems Manager features
