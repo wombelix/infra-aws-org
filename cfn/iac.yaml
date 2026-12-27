@@ -41,13 +41,14 @@ Resources:
   # StackSet to deploy GitHub OIDC Provider to all member accounts in the Projects OU
   GitHubOIDCProviderStackSet:
     Type: AWS::CloudFormation::StackSet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       StackSetName: GitHubOIDCProvider
       Description: Deploy GitHub OIDC Provider to member accounts for GitHub Actions authentication
       PermissionModel: SERVICE_MANAGED
       CallAs: SELF
       Capabilities:
-        - CAPABILITY_IAM
         - CAPABILITY_NAMED_IAM
       AutoDeployment:
         Enabled: true
@@ -71,8 +72,6 @@ Resources:
               Url: https://token.actions.githubusercontent.com
               ClientIdList:
                 - sts.amazonaws.com
-              ThumbprintList:
-                - 7560D6F40FA55195F740EE2B1B7C0B4836CBE103
 
         Outputs:
           GitHubOIDCProviderArn:
@@ -155,6 +154,8 @@ Resources:
   # the management account can revoke access here
   AccountVendingRole:
     Type: AWS::IAM::Role
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       RoleName: AccountVendingRole
       AssumeRolePolicyDocument:
