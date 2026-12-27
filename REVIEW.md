@@ -255,8 +255,8 @@ These were agreed with the repository owner on 2026-12-16.
 | L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Partly done |
 | L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Done, live after merge |
 | L6 | Low | EC2 declarative policy can be stricter | this | Done, live after merge |
-| L7 | Low | Checks do not run in CI | all three | Partly done |
-| L8 | Low | Vending role details | this | Open |
+| L7 | Low | Checks do not run in CI | all three | Done, live after merge |
+| L8 | Low | Vending role details | this | Done, live after merge |
 | L9 | Low | MFA statement exempts roles by name | this | Done, live after merge |
 | L10 | Low | Wide entries in the service allow list | this | Done, live after merge |
 | L11 | Low | RCP action lists lag behind the supported services | this | Done, live after merge |
@@ -1079,10 +1079,9 @@ change.
 
 ### L7 Checks do not run in CI
 
-Status 2026-12-27: done in this repo on the branch `review`.
-`.github/workflows/pre-commit.yml` runs the hooks on pull requests. Left is
-`infra-automation`. The IAM Access Analyzer check is left out, it needs a new
-AWS role for GitHub.
+Status 2026-12-27: done here on the branch `review` and in `infra-automation`
+on `main`. `.github/workflows/pre-commit.yml` runs the hooks on pull requests.
+The IAM Access Analyzer check is left out, it needs a new AWS role for GitHub.
 
 Where: `.pre-commit-config.yaml` and `.github/workflows/`.
 
@@ -1097,6 +1096,12 @@ SCPs and RCPs. It needs AWS credentials in CI, which adds a new role and a
 new trust. Decide if that is worth it.
 
 ### L8 Vending role details
+
+Status 2026-12-27: the README describes the power of `AccountVendingRole`, on
+the branch `review`. A check of the repo name length in `git-repo-mgmt` is not
+needed. The limit is 38 characters, from `GitHubOIDC-<repo>-ResourceAccess`,
+and the AWS provider rejects role names above 64 characters. Source:
+<https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/internal/service/iam/role.go>
 
 Where: `cfn/iac.yaml:255-345`.
 
@@ -1182,8 +1187,8 @@ Where: `cfn/rcp.yaml:38-159`.
 
 Status 2026-12-27: done on the branch `review`, live after the merge. The
 alert triggers at an impact of at least 1 USD. A combination with the
-percentage through "or" would keep the alerts for a few cents. The README note
-about the delay of budget data is left.
+percentage through "or" would keep the alerts for a few cents. The README
+mentions the delay of budget data.
 
 Where: `cfn/budget.yaml:122-143`.
 
