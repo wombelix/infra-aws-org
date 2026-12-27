@@ -251,13 +251,13 @@ These were agreed with the repository owner on 2026-12-16.
 | M9 | Medium | Cost gaps inside allowed services | this | Done, live after merge |
 | L1 | Low | Comments that contradict the code | this | Done, live after merge |
 | L2 | Low | Tag policy is not enforced and one stack violates it | this | Done, live after merge |
-| L3 | Low | Statements without effect today | this | Open |
+| L3 | Low | Statements without effect today | this | Done, live after merge |
 | L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Open |
 | L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Open |
 | L6 | Low | EC2 declarative policy can be stricter | this | Done, live after merge |
 | L7 | Low | Checks do not run in CI | all three | Open |
 | L8 | Low | Vending role details | this | Open |
-| L9 | Low | MFA statement exempts roles by name | this | Open |
+| L9 | Low | MFA statement exempts roles by name | this | Done, live after merge |
 | L10 | Low | Wide entries in the service allow list | this | Open |
 | L11 | Low | RCP action lists lag behind the supported services | this | Open |
 | L12 | Low | Cost anomaly threshold is a percentage only | this | Done, live after merge |
@@ -992,6 +992,16 @@ Where: `cfn/policies.yaml:16-77` and `stack-deployment-iac.yaml:19`.
 
 ### L3 Statements without effect today
 
+Status 2026-12-27: done on the branch `review`, live after the merge.
+
+* Removed: `DenyDeleteDefaultCloudWatchLogGroups`,
+  `DenySensitiveActionsWithoutMFA`, `aws-portal:*` and the `sqs:` exceptions
+  for the root user. Add the `sqs:` exceptions again if `sqs` is allowed, the
+  central root session for queue policies needs them.
+* Kept as second layer: the CloudTrail statements and `DenyDataLockIn`. They
+  prevent damage that cannot be undone.
+* Kept without a check: `EnforceS3TlsVersion`.
+
 They are harmless. They make the policies longer and harder to read. For
 each one: remove it, or keep it with a comment that it is a second layer
 for the day the service is allowed.
@@ -1101,6 +1111,9 @@ Where: `cfn/iac.yaml:255-345`.
   `git-repo-mgmt`.
 
 ### L9 MFA statement exempts roles by name
+
+Status 2026-12-27: done on the branch `review`, live after the merge. The
+statement is removed.
 
 Where: `cfn/scp.yaml:170-186`.
 
