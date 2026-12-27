@@ -242,6 +242,11 @@ Resources:
                 Resource:
                   - !Sub "arn:aws:iam::${AWS::AccountId}:role/aws-service-role/cloudtrail.amazonaws.com/AWSServiceRoleForCloudTrail"
                   - !Sub "arn:aws:iam::${AWS::AccountId}:role/aws-service-role/access-analyzer.amazonaws.com/AWSServiceRoleForAccessAnalyzer"
+              # IAM checks a role that does not exist yet without its path
+              - Sid: ServiceLinkedRoleLookup
+                Effect: Allow
+                Action: iam:GetRole
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/AWSServiceRoleForCloudTrail"
               # These list actions support no resource
               - Sid: AuditListActions
                 Effect: Allow
