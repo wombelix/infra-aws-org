@@ -247,7 +247,7 @@ These were agreed with the repository owner on 2026-12-16.
 | M5 | Medium | Region exemption list is out of step with the allow list | this | Open |
 | M6 | Medium | CloudFormation role trust and permissions are too wide | this | Open |
 | M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Done, live after merge |
-| M8 | Medium | StackSet stacks in project accounts are not protected | this | Open |
+| M8 | Medium | StackSet stacks in project accounts are not protected | this | Done, live after merge |
 | M9 | Medium | Cost gaps inside allowed services | this | Open |
 | L1 | Low | Comments that contradict the code | this | Open |
 | L2 | Low | Tag policy is not enforced and one stack violates it | this | Open |
@@ -872,6 +872,10 @@ Fix plan:
 
 ### M8 StackSet stacks in project accounts are not protected
 
+Status 2026-12-27: done on the branch `review`, live after the merge. The
+statement also denies `RollbackStack` and `ContinueUpdateRollback`. The check
+after the fix is left until the first project account exists.
+
 Where: `cfn/scp.yaml:208-250`, policy `ProjectsServiceControlPolicies`.
 
 Problem: the SCP protects the vended roles and the OIDC provider against
@@ -1351,7 +1355,7 @@ settings which tokens exist and remove unused ones.
    after the merge.
 6. Done: M2, live after the merge. H3 after the merge.
 7. M1, then M3, after the merge.
-8. M8, M5, M9.
+8. Done: M8, live after the merge. Next: M5, then M9.
 9. Low findings, in any order.
 
 ## How the facts were verified
