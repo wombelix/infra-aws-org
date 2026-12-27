@@ -42,6 +42,11 @@ overrides its fix plan.
 | `infra-automation` | `main` | `710466d` | Two unused roles removed, see H2 | yes, tested |
 | `infra-aws-org` | `review` | `db18773` | M4, backend access role removed | no, after merge |
 | `infra-aws-org` | `review` | `d013a41` | M4, GitHub OIDC provider removed | no, after merge |
+| `build-helper-scripts` | `main` | `b1be1fe` | M7, mirror workflow runs its scripts from its own commit | yes, tested |
+| `build-helper-scripts` | `main` | `6374cc7` | M7, release `v0.1.0` | yes, tested |
+| `git-repo-mgmt` | `main` | `6b7fd33` | H4 and M7, `build-helper-scripts` pinned | yes, tested |
+| `infra-automation` | `main` | `5db66d0` | M7, `build-helper-scripts` pinned, Renovate added | yes, tested |
+| `infra-aws-org` | `review` | `b9028f1` | M7, `build-helper-scripts` pinned, Renovate added | no, after merge |
 
 ### How we work
 
@@ -58,14 +63,14 @@ overrides its fix plan.
 
 ### Next steps
 
-1. H4 and M7: replace the `build-helper-scripts@main` refs with SHAs.
-2. H1, AWS side, together with M6. Prepare it, but deploy it only after the
+1. H1, AWS side, together with M6. Prepare it, but deploy it only after the
    merge, see below.
-3. Then continue with item 6 of
+2. Then continue with item 6 of
    [Suggested order of work](#suggested-order-of-work).
-4. Last: H1, GitHub side. Signed commits with GPG, then the ruleset for
+3. Last: H1, GitHub side. Signed commits with GPG, then the ruleset for
    `main`. The YubiKey changes need the Admin PIN, which is only available on
-   an airgapped system. Setup in the status of H1.
+   an airgapped system. Setup in the status of H1. The ruleset is for this
+   repo, `infra-automation`, `git-repo-mgmt` and `build-helper-scripts`.
 
 ### Merge order
 
@@ -215,7 +220,7 @@ These were agreed with the repository owner on 2026-12-16.
 | M4 | Medium | KMS statement with an alias ARN grants nothing | this | Done, live after merge |
 | M5 | Medium | Region exemption list is out of step with the allow list | this | Open |
 | M6 | Medium | CloudFormation role trust and permissions are too wide | this | Open |
-| M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Partly done |
+| M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Done, live after merge |
 | M8 | Medium | StackSet stacks in project accounts are not protected | this | Open |
 | M9 | Medium | Cost gaps inside allowed services | this | Open |
 | L1 | Low | Comments that contradict the code | this | Open |
@@ -529,13 +534,11 @@ Fix plan:
 
 ### H4 A push to git-repo-mgmt controls vending, roles and tokens
 
-Status 2026-12-22: partly done. `git-repo-mgmt` at `7738ea2` pins all actions
-in `opentofu.yml` and `params2env` by SHA, and Renovate updates the pins.
-Fix plan steps 2 and 3 are done. Left:
+Status 2026-12-26: partly done. `git-repo-mgmt` at `6b7fd33` pins all actions
+by SHA, including `build-helper-scripts`, and Renovate updates the pins. Fix
+plan steps 2 and 3 are done. Left:
 
-* The GitHub side of H1 for `git-repo-mgmt`.
-* `build-helper-scripts` with the ref `@main` in `mirror.yml:13` and
-  `pre-commit.yml:40`, see M7.
+* The GitHub side of H1 for `git-repo-mgmt`, the last step of the review.
 * The environment with a required reviewer, still to consider.
 
 Where:
@@ -786,15 +789,26 @@ Fix plan:
 
 ### M7 Mirror workflow uses a movable ref with an OIDC token
 
-Status 2026-12-22: partly done. After the merge no role in the management
-account trusts GitHub. The roles `OpenTofuRemoteBackendRole` and
-`OpenTofuStateEncryptionRole` in the automation account are deleted. Left:
+Status 2026-12-26: done, live in this repo after the merge. All three repos
+pin the reusable workflow to the SHA of the release `v0.1.0`. After the merge
+no role in the management account trusts GitHub. The roles
+`OpenTofuRemoteBackendRole` and `OpenTofuStateEncryptionRole` in the automation
+account are deleted.
 
-* Pin the reusable workflow in all three repos. The token of each repo still
-  gives access to its `GitHubOIDC-<repo>-ResourceAccess` role, and in
-  `git-repo-mgmt` also to `GitRepoMgmtRole`.
-* Seen, not reviewed: `domain-mgmt` uses `build-helper-scripts@main` in
-  `mirror.yml:13` and `opentofu.yml:34`, and other actions by tag.
+Correction: the pin from the fix plan was not enough. The workflow checked out
+`build-helper-scripts` without a ref and ran the scripts from `main`. It now
+uses `job.workflow_sha`.
+
+How updates work: `task release` in `build-helper-scripts` creates a tag with
+`cz bump`. Renovate then opens a pull request in each repo that has a Renovate
+config, without automerge in these three repos.
+
+Left:
+
+* Fix plan step 2, the GitHub side of H1 for `build-helper-scripts`, is part
+  of the last step of the review.
+* Outside this review: 12 other repos still use `build-helper-scripts@main`.
+  `domain-mgmt` also uses other actions by tag.
 
 Where: `.github/workflows/mirror.yml:13-16`, and the same file in
 `infra-automation` and `git-repo-mgmt`.
@@ -1289,7 +1303,8 @@ settings which tokens exist and remove unused ones.
 2. Done: H2.
 3. H1 AWS side together with M6. H1 GitHub side for all repos comes last.
 4. Done: M4, live after the merge.
-5. H4 and M7, pin all workflow refs.
+5. Done: H4 and M7, pin all workflow refs. The M7 change in this repo is live
+   after the merge.
 6. M2, then H3.
 7. M1, then M3.
 8. M8, M5, M9.
