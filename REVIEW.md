@@ -252,7 +252,7 @@ These were agreed with the repository owner on 2026-12-16.
 | L1 | Low | Comments that contradict the code | this | Done, live after merge |
 | L2 | Low | Tag policy is not enforced and one stack violates it | this | Done, live after merge |
 | L3 | Low | Statements without effect today | this | Done, live after merge |
-| L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Partly done |
+| L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Done, live after merge |
 | L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Done, live after merge |
 | L6 | Low | EC2 declarative policy can be stricter | this | Done, live after merge |
 | L7 | Low | Checks do not run in CI | all three | Done, live after merge |
@@ -264,7 +264,7 @@ These were agreed with the repository owner on 2026-12-16.
 | L13 | Low | Suspended accounts keep costing money | this | Open |
 | L14 | Low | No IAM Access Analyzer for external access | this | Open |
 | L15 | Low | Glacier transition for old state versions | `infra-automation` | Open |
-| L16 | Low | Account and org IDs are public | all three | Open |
+| L16 | Low | Account and org IDs are public | all three | Accepted |
 
 ## High findings
 
@@ -1030,8 +1030,11 @@ for the day the service is allowed.
 ### L4 Hardcoded OIDC thumbprint
 
 Status 2026-12-27: done in this repo on the branch `review`, live after the
-merge. Left is `infra-automation/cfn/iac.yaml:68`, a separate step because the
-provider there is in use.
+merge. The thumbprint in `infra-automation/cfn/iac.yaml` stays. AWS does not
+use it to validate GitHub, and the CloudFormation role there lacks permissions
+to update the provider, such as `iam:UpdateOpenIDConnectProvider`. A failed
+update is a risk for a provider that is in use. Source:
+<https://docs.aws.amazon.com/sdk-for-go/api/service/iam/index.html>
 
 Where: `cfn/iac.yaml:73-74`, `cfn/iac.yaml:174-175` and
 `infra-automation/cfn/iac.yaml:78-79`.
@@ -1229,6 +1232,8 @@ noncurrent versions.
 
 ### L16 Account and org IDs are public
 
+Status 2026-12-27: accepted, see A6.
+
 The repos are public and contain the account IDs, the org ID, the OU IDs,
 the bucket name, the connection ID and an email address. AWS does not treat
 these as secrets. They help an attacker to aim. Record this as accepted, or
@@ -1286,6 +1291,13 @@ are the only control, with up to 12 hours delay.
 Nothing in this repo limits the management account. Its protection is the
 Identity Center login, the root user protection and H1. Keep workloads out
 of this account. The open checks C4 to C7 cover its state.
+
+### A6 Account and org IDs are public
+
+Accepted. The IDs and the email address are in the public git history, so
+moving them out now does not hide them. AWS does not consider account IDs
+secret. Access depends on the roles and policies. Source:
+<https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-identifiers.html>
 
 ## Open checks
 
