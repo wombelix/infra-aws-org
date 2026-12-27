@@ -76,6 +76,9 @@ aws cloudformation describe-stacks \
 
 ### Stacks
 
+* `stack-deployment-audit.yaml` - organization CloudTrail trail with a log
+  bucket (365 days) and an IAM Access Analyzer for external access. CloudTrail
+  and Access Analyzer need trusted access in Organizations first
 * `stack-deployment-budget.yaml` - monthly cost budget, Cost Anomaly
   Detection and the SNS topic `Notifications` with an email subscription for
   their alerts. AWS updates budget data every 8 to 12 hours, so alerts can be

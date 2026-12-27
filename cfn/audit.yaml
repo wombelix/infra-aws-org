@@ -1,0 +1,118 @@
+# SPDX-FileCopyrightText: 2026 Dominik Wombacher <dominik@wombacher.cc>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: "Organization CloudTrail trail and IAM Access Analyzer"
+
+# The names of the trail and the bucket are fixed in iam-cfn-roles.yaml
+
+Parameters:
+  OrganizationId:
+    Type: String
+    Description: AWS Organization ID
+    AllowedPattern: '^o-[a-z0-9]{10,32}$'
+    ConstraintDescription: Must be a valid AWS Organization ID (o-xxxxxxxxxx)
+
+Resources:
+  # Encrypted with SSE-S3, the default for new buckets
+  CloudTrailBucket:
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: dominik-wombacher-org-cloudtrail
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireLogs
+            Status: Enabled
+            ExpirationInDays: 365
+
+  # https://docs.aws.amazon.com/awscloudtrail/latest/userguide/create-s3-bucket-policy-for-cloudtrail.html
+  CloudTrailBucketPolicy:
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref CloudTrailBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AWSCloudTrailAclCheck
+            Effect: Allow
+            Principal:
+              Service: cloudtrail.amazonaws.com
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt CloudTrailBucket.Arn
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub "arn:aws:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/organization-trail"
+          - Sid: AWSCloudTrailWrite
+            Effect: Allow
+            Principal:
+              Service: cloudtrail.amazonaws.com
+            Action: s3:PutObject
+            Resource:
+              - !Sub "${CloudTrailBucket.Arn}/AWSLogs/${AWS::AccountId}/*"
+              - !Sub "${CloudTrailBucket.Arn}/AWSLogs/${OrganizationId}/*"
+            Condition:
+              StringEquals:
+                s3:x-amz-acl: bucket-owner-full-control
+                aws:SourceArn: !Sub "arn:aws:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/organization-trail"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt CloudTrailBucket.Arn
+              - !Sub "${CloudTrailBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  # Without event selectors, a trail logs all management events and no data events
+  # Only the first copy of management events per account is free, don't add a second trail
+  OrganizationTrail:
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Type: AWS::CloudTrail::Trail
+    DependsOn: CloudTrailBucketPolicy
+    Properties:
+      TrailName: organization-trail
+      S3BucketName: !Ref CloudTrailBucket
+      IsLogging: true
+      IsOrganizationTrail: true
+      IsMultiRegionTrail: true
+      IncludeGlobalServiceEvents: true
+      EnableLogFileValidation: true
+
+  # Reports resources that are shared outside the organization
+  # Only the external access types are free, the other types are charged
+  ExternalAccessAnalyzer:
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Type: AWS::AccessAnalyzer::Analyzer
+    Properties:
+      AnalyzerName: organization-external-access
+      Type: ORGANIZATION
+
+Outputs:
+  OrganizationTrailArn:
+    Description: ARN of the organization trail
+    Value: !GetAtt OrganizationTrail.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-OrganizationTrail-Arn"
+
+  ExternalAccessAnalyzerArn:
+    Description: ARN of the external access analyzer
+    Value: !Ref ExternalAccessAnalyzer
+    Export:
+      Name: !Sub "${AWS::StackName}-ExternalAccessAnalyzer-Arn"
