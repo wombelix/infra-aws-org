@@ -28,99 +28,148 @@ spend and AWS best practices.
 
 ## Progress and next steps
 
-Last update: 2026-12-27. Start here in a new session. The finding texts below
-describe the state at review time. A `Status` paragraph in a finding
+Last update: 2026-12-27, end of day. Start here in a new session. The finding
+texts below describe the state at review time. A `Status` paragraph in a finding
 overrides its fix plan.
 
-### Commits so far
+### State
 
-| Repository | Branch | Commit | Change | Live |
-| --- | --- | --- | --- | --- |
-| `infra-automation` | `main` | `f93c5a4` | H2, state bucket policy | yes, tested |
-| `infra-automation` | `main` | `948c0b3` | H2, lock table policy removed | yes, tested |
-| `infra-automation` | `main` | `de31765` | H2, org access removed from both KMS keys | yes, tested |
-| `infra-automation` | `main` | `710466d` | Two unused roles removed, see H2 | yes, tested |
-| `infra-aws-org` | `review` | `db18773` | M4, backend access role removed | no, after merge |
-| `infra-aws-org` | `review` | `d013a41` | M4, GitHub OIDC provider removed | no, after merge |
-| `build-helper-scripts` | `main` | `b1be1fe` | M7, mirror workflow runs its scripts from its own commit | yes, tested |
-| `build-helper-scripts` | `main` | `6374cc7` | M7, release `v0.1.0` | yes, tested |
-| `git-repo-mgmt` | `main` | `6b7fd33` | H4 and M7, `build-helper-scripts` pinned | yes, tested |
-| `infra-automation` | `main` | `5db66d0` | M7, `build-helper-scripts` pinned, Renovate added | yes, tested |
-| `infra-aws-org` | `review` | `b9028f1` | M7, `build-helper-scripts` pinned, Renovate added | no, after merge |
+* All AWS findings are done and live, except L14. All seven Git sync stacks and
+  the stack `iam-cfn-roles` are `UPDATE_COMPLETE`.
+* Left: L14, the GitHub account settings from C12, and the GitHub side of H1
+  with the ruleset, which also completes H4 and M7.
+* This file is deleted when everything is done.
 
 ### How we work
 
-* The branch `review` of this repo stays open until the work on this
-  document is finished. Git sync deploys `main`, so changes here go live
-  together with the merge.
+* Files that Git sync deploys go through a pull request. The AWS connector
+  comments a preview per stack. Read the previews before the merge.
+* `cfn/iam-cfn-roles.yaml` is changed on `main` and deployed by hand with
+  `task iam-cfn-roles:diff` and `task iam-cfn-roles:deploy`.
 * `infra-automation` is changed on `main`. A push deploys it.
 * The owner runs all commands that need AWS access and pastes the output.
-  Logins: `Management-AdministratorAccess-992382651568` and
-  `Automation-AdministratorAccess-992382418145`.
+  Logins: `Management-AdministratorAccess-992382651568`,
+  `Automation-AdministratorAccess-992382418145` and
+  `wombelix-AdministratorAccess-708690359763`.
 * Local OpenTofu runs with the Automation admin login must always work.
   Check with `tofu state list` and `tofu plan` in `domain-mgmt` after a
   change to the backend.
 
 ### Next steps
 
-1. Merge `review`. Everything that can go in before the merge is done, and the
-   branch works with a merge alone.
-2. The steps in [Merge order](#merge-order).
-3. Last: H1, GitHub side. Signed commits with GPG, then the ruleset for
-   `main`. The YubiKey changes need the Admin PIN, which is only available on
-   an airgapped system. Setup in the status of H1. The ruleset is for this
-   repo, `infra-automation`, `git-repo-mgmt` and `build-helper-scripts`.
+1. L14: check if the analyzer is `ACTIVE`, see the status of L14.
+2. C12, in the GitHub account settings: download new recovery codes, add the
+   YubiKey as security key, then remove SMS as 2FA method. Check that all active
+   sessions are known.
+3. H1, GitHub side, in the order of
+   [Signed commits and ruleset](#signed-commits-and-ruleset). Open decision:
+   start signing before the YubiKey is changed, with a PIN prompt at every
+   commit, or wait for the airgapped system.
+4. Delete this file.
 
-### Merge order
+### Signed commits and ruleset
 
-Decision of 2026-12-27: nothing is deployed by hand before the merge. The
-merge must work with the permissions that the CloudFormation role has today.
-Git sync does not deploy `cfn/iam-cfn-roles.yaml`, so changes to that file can
-be on `review` and have no effect until the manual deploy.
+Only step 4 needs the Admin PIN of the YubiKey, which is only available on an
+airgapped system. None of these steps was run yet.
 
-1. Merge `review` and run the [tests](#tests-after-the-merge).
-2. Deploy `iam-cfn-roles` by hand with `task iam-cfn-roles:diff` and
-   `task iam-cfn-roles:deploy`. This creates the policy
-   `InfraAWSOrgPermissionsBoundary` and allows the CloudFormation role to
-   attach it to `AccountVendingRole`.
-3. Push the line `PermissionsBoundary` for `AccountVendingRole` in
-   `cfn/iac.yaml`. It must not be part of the merge, because the policy does
-   not exist before step 2.
-4. Change `cfn/iam-cfn-roles.yaml` again with the restrictions from H1 and M6
-   and deploy it by hand.
+1. Replace the GPG key `CDDD24A5C0758945` on GitHub under Settings, SSH and GPG
+   keys. The subkeys of the copy there expired on 2023-12-29, checked again on
+   2026-12-27. The current key is at
+   <https://dominik.wombacher.cc/static/CDDD24A5C0758945.asc>.
+2. Test a signature. This changes no branch and no config. Expected: a PIN
+   prompt, then `Good signature`.
 
-These also depend on it:
+   ```bash
+   git verify-commit "$(git -c gpg.format=openpgp \
+     -c user.signingkey='881FA681DB93838B!' \
+     commit-tree -S -m test 'HEAD^{tree}')"
+   ```
 
-* H3 needs new permissions for the CloudFormation role. Add them to
-  `cfn/iam-cfn-roles.yaml` and push the trail stack after step 2.
-* L14 needs new permissions too, in the same way as H3.
-* M1 and M3 come after the merge. The policy type `S3_POLICY` is not enabled on
-  the root, see open check C3. Enable it first, then push the policy:
+3. Switch Git from SSH to GPG signatures. Today `gpg.format` is `ssh`, and
+   commits are not signed.
 
-  ```bash
-  aws organizations enable-policy-type --root-id r-lp71 \
-    --policy-type S3_POLICY --no-cli-pager
-  ```
+   ```bash
+   git config --global gpg.format openpgp
+   git config --global user.signingkey '881FA681DB93838B!'
+   git config --global commit.gpgsign true
+   ```
 
-### Tests after the merge
+4. YubiKey, on the airgapped system. Run `gpg --card-edit`, then:
 
-Use the Management admin login. Expected: `NoSuchEntity` for the role, no
-GitHub provider in the list, and the StackSet `GitHubOIDCProvider` still
-`ACTIVE`.
+   ```text
+   admin
+   forcesig
+   uif 1 on
+   uif 3 on
+   quit
+   ```
 
-```bash
-aws iam get-role --role-name OpenTofuRemoteBackendAccessRole --no-cli-pager
-aws iam list-open-id-connect-providers --no-cli-pager
-aws cloudformation describe-stack-set --stack-set-name GitHubOIDCProvider \
-  --query StackSet.Status --region eu-central-1 --no-cli-pager
-```
+   `forcesig` is a toggle. Today the signature PIN is `forced`, so run it once.
+   `uif` turns on touch for the signature and authentication keys. GnuPG has no
+   `cached` policy, so each use needs a touch.
 
-The role `OpenTofuRemoteBackendAccessRole` may still exist. The CloudFormation
-role lacks `iam:ListRolePolicies`, `iam:ListAttachedRolePolicies` and
-`iam:DetachRolePolicy`, which the resource schema lists for deleting a role. In
-that case CloudFormation skips the role and the stack still ends with
-`UPDATE_COMPLETE`. Delete the role by hand then. Source:
-<https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-monitor-stack.html>
+   Then raise the PIN retry limit from 3 to 10. The first command asks for the
+   Admin PIN:
+
+   ```bash
+   gpg-connect-agent \
+     "scd checkpin D2760001240100000006181863650000[CHV3]" \
+     "scd apdu 00F20000030A0A0A" /bye
+   ```
+
+   The command `F2` is what `ykman` sends, and it resets the PINs only on
+   versions before 4.0.0. Source:
+   <https://github.com/Yubico/yubikey-manager/blob/5.9.2/ykman/_cli/openpgp.py>.
+   Check with `gpg --card-status`. Expected: `Signature PIN` is `not forced`,
+   `PIN retry counter` is `10 0 10` or `10 10 10`, and `UIF setting` is `on` for
+   Sign and Auth.
+5. Only after a signed commit shows as `Verified` on GitHub: add the ruleset for
+   `main` in `git-repo-mgmt`. The code below is a draft.
+   * `modules/repos/variables.tf`: `enable_github_main_ruleset`, type `bool`,
+     default `false`, with a validation that it needs `enable_github`.
+   * `modules/repos/git_forges.tf`:
+
+     ```hcl
+     resource "github_repository_ruleset" "main" {
+       count       = var.enable_github_main_ruleset ? 1 : 0
+       name        = "main"
+       repository  = github_repository.github[0].name
+       target      = "branch"
+       enforcement = "active"
+
+       conditions {
+         ref_name {
+           include = ["refs/heads/main"]
+           exclude = []
+         }
+       }
+
+       rules {
+         deletion            = true
+         non_fast_forward    = true
+         required_signatures = true
+       }
+     }
+     ```
+
+   * Turn it on in `repo_infra-aws-org.tf`, `repo_infra-automation.tf`,
+     `repo_git-repo-mgmt.tf` and `repo_build-helper-scripts.tf`. Expected plan:
+     4 to add.
+   * Known gap: GitHub signs commits from its web editor itself, so a stolen web
+     session can still create a verified commit.
+6. Check that the mirrors to Codeberg and GitLab and the pull requests of
+   Renovate still work.
+
+### Lessons from the rollout
+
+* L4: IAM rejects an update of an existing OIDC provider without
+  `ThumbprintList`. Keep it in the StackSet.
+* The CloudFormation role manages only named resources. A new resource needs a
+  new permission in `cfn/iam-cfn-roles.yaml` and a manual deploy first.
+* The role must not delete the trail, its bucket or the analyzer. After a failed
+  first creation, delete the leftovers by hand before the retry.
+* CloudTrail event history names a denied call. Filter by the user name
+  `AWSCloudFormation`. IAM events are in `us-east-1`.
 
 ## Scope
 
@@ -236,33 +285,33 @@ These were agreed with the repository owner on 2026-12-16.
 
 | ID | Severity | Title | Repo | Status |
 | --- | --- | --- | --- | --- |
-| H1 | High | A push to `main` gives full control of the management account | this | Open |
+| H1 | High | A push to `main` gives full control of the management account | this | AWS side done, GitHub side open |
 | H2 | High | State backend trusts role names from any org account | all three | Done |
-| H3 | High | No organization CloudTrail trail | this | Open |
+| H3 | High | No organization CloudTrail trail | this | Done |
 | H4 | High | A push to `git-repo-mgmt` controls vending, roles and tokens | `git-repo-mgmt` | Partly done |
-| M1 | Medium | S3 Block Public Access SCP statement uses keys that do not exist | this | Open |
-| M2 | Medium | `EnforceEncryption` RCP adds breakage and no protection | this | Done, live after merge |
-| M3 | Medium | `DenyS3PublicAccess` RCP covers only part of what its name says | this | Open |
-| M4 | Medium | KMS statement with an alias ARN grants nothing | this | Done, live after merge |
-| M5 | Medium | Region exemption list is out of step with the allow list | this | Done, live after merge |
-| M6 | Medium | CloudFormation role trust and permissions are too wide | this | Open |
-| M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Done, live after merge |
-| M8 | Medium | StackSet stacks in project accounts are not protected | this | Done, live after merge |
-| M9 | Medium | Cost gaps inside allowed services | this | Done, live after merge |
-| L1 | Low | Comments that contradict the code | this | Done, live after merge |
-| L2 | Low | Tag policy is not enforced and one stack violates it | this | Done, live after merge |
-| L3 | Low | Statements without effect today | this | Done, live after merge |
+| M1 | Medium | S3 Block Public Access SCP statement uses keys that do not exist | this | Done |
+| M2 | Medium | `EnforceEncryption` RCP adds breakage and no protection | this | Done |
+| M3 | Medium | `DenyS3PublicAccess` RCP covers only part of what its name says | this | Done |
+| M4 | Medium | KMS statement with an alias ARN grants nothing | this | Done |
+| M5 | Medium | Region exemption list is out of step with the allow list | this | Done |
+| M6 | Medium | CloudFormation role trust and permissions are too wide | this | Done |
+| M7 | Medium | Mirror workflow uses a movable ref with an OIDC token | all three | Done, ruleset open with H1 |
+| M8 | Medium | StackSet stacks in project accounts are not protected | this | Done |
+| M9 | Medium | Cost gaps inside allowed services | this | Done |
+| L1 | Low | Comments that contradict the code | this | Done |
+| L2 | Low | Tag policy is not enforced and one stack violates it | this | Done |
+| L3 | Low | Statements without effect today | this | Done |
 | L4 | Low | Hardcoded OIDC thumbprint | this, `infra-automation` | Rejected |
-| L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Done, live after merge |
-| L6 | Low | EC2 declarative policy can be stricter | this | Done, live after merge |
-| L7 | Low | Checks do not run in CI | all three | Done, live after merge |
-| L8 | Low | Vending role details | this | Done, live after merge |
-| L9 | Low | MFA statement exempts roles by name | this | Done, live after merge |
-| L10 | Low | Wide entries in the service allow list | this | Done, live after merge |
-| L11 | Low | RCP action lists lag behind the supported services | this | Done, live after merge |
-| L12 | Low | Cost anomaly threshold is a percentage only | this | Done, live after merge |
+| L5 | Low | Inconsistent `DeletionPolicy` and stack tags | this | Done |
+| L6 | Low | EC2 declarative policy can be stricter | this | Done |
+| L7 | Low | Checks do not run in CI | all three | Done |
+| L8 | Low | Vending role details | this | Done |
+| L9 | Low | MFA statement exempts roles by name | this | Done |
+| L10 | Low | Wide entries in the service allow list | this | Done |
+| L11 | Low | RCP action lists lag behind the supported services | this | Done |
+| L12 | Low | Cost anomaly threshold is a percentage only | this | Done |
 | L13 | Low | Suspended accounts keep costing money | this | Done |
-| L14 | Low | No IAM Access Analyzer for external access | this | Open, after merge |
+| L14 | Low | No IAM Access Analyzer for external access | this | Deployed, not active yet |
 | L15 | Low | Glacier transition for old state versions | `infra-automation` | Done |
 | L16 | Low | Account and org IDs are public | all three | Accepted |
 
@@ -270,35 +319,22 @@ These were agreed with the repository owner on 2026-12-16.
 
 ### H1 A push to main gives full control of the management account
 
-Status 2026-12-22: open. M4 removed the backend access role and the OIDC
-provider from the template, which changes the AWS side:
+Status 2026-12-27, AWS side: done and live.
 
-* Step 1: only `AccountVendingRole` is left in the resource list.
-* Step 2: remove the statement `IAMOIDCProviderManagement` instead of
-  scoping it. The StackSet deploys the provider in project accounts with its
-  own roles.
-* Step 3: the boundary needs only the actions of `AccountVendingRole`.
-* Step 5: only one role is left that needs the boundary.
-* Deploy only after the merge, see [Merge order](#merge-order).
-* Step 3 is prepared on `review`. Correction to step 4: the CloudFormation
-  role needs `iam:PutRolePermissionsBoundary` to add the boundary to the
-  existing role. It is granted for this role and this boundary only.
+* The CloudFormation role manages only `AccountVendingRole`. Creating, deleting
+  or changing it needs the boundary `InfraAWSOrgPermissionsBoundary`, which is
+  attached to the role. The boundary allows the same 15 actions as the role.
+* The statement `IAMOIDCProviderManagement` is removed. M4 removed the provider
+  and the backend access role from the management account.
+* The role has `iam:PutRolePermissionsBoundary` for this role and this boundary
+  only, to add it to the existing role.
 
-Status 2026-12-25, GitHub side: open. Commits are signed with GPG and the
-signature subkey `881FA681DB93838B`. This replaces steps 2 to 4 of the GitHub
-fix plan. `ykman` cannot reach the OpenPGP function on the workstation,
-because `pcscd` has no reader driver. GnuPG sets the same values itself.
-
-1. Replace the GPG key `CDDD24A5C0758945` on GitHub. The subkeys of that copy
-   expired on 2023-12-29. The current key is at
-   <https://dominik.wombacher.cc/static/CDDD24A5C0758945.asc>.
-2. YubiKey: signature PIN not forced, touch `on` for the signature and
-   authentication keys. GnuPG has no `cached` policy, so each use needs a
-   touch. The PIN is asked once. This step needs the Admin PIN on the
-   airgapped system.
-3. Git: `gpg.format openpgp`, `user.signingkey '881FA681DB93838B!'` and
-   `commit.gpgsign true`.
-4. Create the ruleset only after a signed test commit works.
+Status 2026-12-27, GitHub side: open. The steps are in
+[Signed commits and ruleset](#signed-commits-and-ruleset) and replace steps 1 to
+4 of the GitHub fix plan. `ykman` cannot reach the OpenPGP function on the
+workstation, because `pcscd` has no reader driver. GnuPG sets the same values
+itself. Step 7 is done, the AWS connector can access only `infra-aws-org` and
+`infra-automation`.
 
 Where:
 
@@ -522,6 +558,12 @@ names. The SCP must deny it. With the SCP detached in a test, a call to
 
 ### H3 No organization CloudTrail trail
 
+Status 2026-12-27: done, live in the stack `stack-deployment-audit`. The trail
+`organization-trail` logs management events of all accounts and regions to the
+bucket `dominik-wombacher-org-cloudtrail`, with integrity files and 365 days
+retention. The first log was delivered at 16:26 without errors. The
+CloudFormation role may not stop or delete the trail or delete the bucket.
+
 Where: nothing in the three repos creates a trail. `cfn/scp.yaml:122-124`
 protects trails, and `cfn/scp-cost.yaml:32-35` allows CloudTrail read
 actions only.
@@ -605,7 +647,9 @@ Fix plan:
 
 ### M1 S3 Block Public Access SCP statement uses keys that do not exist
 
-Status 2026-12-27: open, after the merge. See [Merge order](#merge-order).
+Status 2026-12-27: done and live. The policy `S3BlockPublicAccess` is attached to
+the root, and the SCP statement is removed. All four settings are reported as on
+in the automation and the management account.
 
 Where: `cfn/scp.yaml:159-168`, statement
 `DenyS3PutAccountPublicAccessBlockIfNotStrict`.
@@ -645,9 +689,9 @@ Fix plan:
 
 ### M2 EnforceEncryption RCP adds breakage and no protection
 
-Status 2026-12-27: done on the branch `review`, live after the merge. The
-statement is replaced with `DenySSEC`. Fix plan step 3, the upload test, is
-left for after the merge.
+Status 2026-12-27: done and live. The
+statement is replaced with `DenySSEC`. The upload test in the automation account
+worked without an encryption header, S3 used `AES256` on its own.
 
 Where: `cfn/rcp.yaml:61-72`, statement `EnforceEncryption`.
 
@@ -688,7 +732,8 @@ Fix plan:
 
 ### M3 DenyS3PublicAccess RCP covers only part of what its name says
 
-Status 2026-12-27: open, after the merge and after M1.
+Status 2026-12-27: done and live. The statement is removed, the policy from M1
+replaces it.
 
 Where: `cfn/rcp.yaml:73-86`, statement `DenyS3PublicAccess`.
 
@@ -708,7 +753,7 @@ level Block Public Access policy covers ACLs and policies in one place.
 
 ### M4 KMS statement with an alias ARN grants nothing
 
-Status 2026-12-22: done on the branch `review`, live after the merge. Open
+Status 2026-12-22: done and live. Open
 check C8 showed no recorded use, and nothing imports the two removed
 exports. Removed from `cfn/iac.yaml`: the role, its policy, the five parameters
 that only the role used, and the `GitHubOIDCProvider` of the management
@@ -758,7 +803,7 @@ Fix plan:
 
 ### M5 Region exemption list is out of step with the allow list
 
-Status 2026-12-27: done on the branch `review`, live after the merge.
+Status 2026-12-27: done and live.
 `cloudtrail:LookupEvents` is not added, the trail from H3 records the events
 of global services.
 
@@ -786,8 +831,16 @@ Fix plan:
 
 ### M6 CloudFormation role trust and permissions are too wide
 
-Status 2026-12-27: open. Deploy only after the merge, see
-[Merge order](#merge-order).
+Status 2026-12-27: done and live.
+
+* StackSet, SNS and IAM actions are limited to the named resources. The stack
+  actions and the actions for policy types and service access are removed.
+* `BudgetsManagement` was not changed.
+* The condition `aws:SourceAccount` from fix plan step 1 is left out. AWS
+  documents it only for registry service roles, and every deploy would fail if
+  it does not work here.
+* The stacks `policies`, `scp`, `rcp` and `audit` were deployed with the
+  restricted role. `iac`, `budget` and `scp-cost` had no change since then.
 
 Where: `cfn/iam-cfn-roles.yaml:22-28` and `34-123`.
 
@@ -829,9 +882,9 @@ Fix plan:
 
 ### M7 Mirror workflow uses a movable ref with an OIDC token
 
-Status 2026-12-26: done, live in this repo after the merge. All three repos
-pin the reusable workflow to the SHA of the release `v0.1.0`. After the merge
-no role in the management account trusts GitHub. The roles
+Status 2026-12-26: done and live in all three repos. They pin the reusable
+workflow to the SHA of the release `v0.1.0`. No role in the management account
+trusts GitHub anymore. The roles
 `OpenTofuRemoteBackendRole` and `OpenTofuStateEncryptionRole` in the automation
 account are deleted.
 
@@ -876,9 +929,10 @@ Fix plan:
 
 ### M8 StackSet stacks in project accounts are not protected
 
-Status 2026-12-27: done on the branch `review`, live after the merge. The
-statement also denies `RollbackStack` and `ContinueUpdateRollback`. The check
-after the fix is left until the first project account exists.
+Status 2026-12-27: done and live. The
+statement also denies `RollbackStack` and `ContinueUpdateRollback`. The StackSet
+stack in account `708690359763` has no service role, see C10, so the statement
+is a second layer there.
 
 Where: `cfn/scp.yaml:208-250`, policy `ProjectsServiceControlPolicies`.
 
@@ -915,7 +969,7 @@ Check after the fix: park one account and remove one account through
 
 ### M9 Cost gaps inside allowed services
 
-Status 2026-12-27: done on the branch `review`, live after the merge.
+Status 2026-12-27: done and live.
 
 * Denied: `dynamodb:UpdateContributorInsights`, because of a fixed monthly
   charge per rule, and `s3:PutStorageLensConfiguration`, because the advanced
@@ -977,7 +1031,7 @@ Fix plan:
 
 ### L2 Tag policy is not enforced and one stack violates it
 
-Status 2026-12-27: done on the branch `review`, live after the merge. The
+Status 2026-12-27: done and live. The
 policy stays without enforcement, a comment says so. `IaC` is an allowed value
 and `environment` has the same lock as the other keys.
 
@@ -994,7 +1048,7 @@ Where: `cfn/policies.yaml:16-77` and `stack-deployment-iac.yaml:19`.
 
 ### L3 Statements without effect today
 
-Status 2026-12-27: done on the branch `review`, live after the merge.
+Status 2026-12-27: done and live.
 
 * Removed: `DenyDeleteDefaultCloudWatchLogGroups`,
   `DenySensitiveActionsWithoutMFA`, `aws-portal:*` and the `sqs:` exceptions
@@ -1048,7 +1102,7 @@ replace the provider.
 
 ### L5 Inconsistent DeletionPolicy and stack tags
 
-Status 2026-12-27: done on the branch `review`, live after the merge.
+Status 2026-12-27: done and live.
 `GitHubOIDCProviderStackSet` and `AccountVendingRole` are retained on a stack
 delete. `GitHubOIDCProvider` and `OpenTofuRemoteBackendAccessRole` are removed
 by M4 and need no `DeletionPolicy`. `CAPABILITY_IAM` stays, so that the
@@ -1068,7 +1122,7 @@ properties of the StackSet do not change.
 
 ### L6 EC2 declarative policy can be stricter
 
-Status 2026-12-27: done on the branch `review`, live after the merge. Only
+Status 2026-12-27: done and live. Only
 `snapshot_block_public_access` is changed. `image_block_public_access` has no
 value `block_all_sharing`. Source:
 <https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ec2_syntax.html>
@@ -1083,8 +1137,8 @@ change.
 
 ### L7 Checks do not run in CI
 
-Status 2026-12-27: done here on the branch `review` and in `infra-automation`
-on `main`. `.github/workflows/pre-commit.yml` runs the hooks on pull requests.
+Status 2026-12-27: done and live here and in `infra-automation`.
+`.github/workflows/pre-commit.yml` runs the hooks on pull requests.
 The IAM Access Analyzer check is left out, it needs a new AWS role for GitHub.
 
 Where: `.pre-commit-config.yaml` and `.github/workflows/`.
@@ -1101,8 +1155,8 @@ new trust. Decide if that is worth it.
 
 ### L8 Vending role details
 
-Status 2026-12-27: the README describes the power of `AccountVendingRole`, on
-the branch `review`. A check of the repo name length in `git-repo-mgmt` is not
+Status 2026-12-27: done. The README describes the power of
+`AccountVendingRole`. A check of the repo name length in `git-repo-mgmt` is not
 needed. The limit is 38 characters, from `GitHubOIDC-<repo>-ResourceAccess`,
 and the AWS provider rejects role names above 64 characters. Source:
 <https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/internal/service/iam/role.go>
@@ -1126,7 +1180,7 @@ Where: `cfn/iac.yaml:255-345`.
 
 ### L9 MFA statement exempts roles by name
 
-Status 2026-12-27: done on the branch `review`, live after the merge. The
+Status 2026-12-27: done and live. The
 statement is removed.
 
 Where: `cfn/scp.yaml:170-186`.
@@ -1144,7 +1198,7 @@ exemption and the two IAM actions.
 
 ### L10 Wide entries in the service allow list
 
-Status 2026-12-27: done on the branch `review`, live after the merge.
+Status 2026-12-27: done and live.
 `organizations:*` is reduced to `Describe*` and `List*`, `sso:*` to
 `Describe*`, `Get*` and `List*`. CloudTrail in the automation account shows
 only `sso:ListInstances` in 90 days, in `eu-central-1` and `eu-west-1`.
@@ -1162,7 +1216,7 @@ Where: `cfn/scp-cost.yaml:30-57`.
 
 ### L11 RCP action lists lag behind the supported services
 
-Status 2026-12-27: done on the branch `review`, live after the merge.
+Status 2026-12-27: done and live.
 `EnforceSecureTransport` now also covers `dynamodb` and `sns`. The same list as
 in `EnforceOrgIdentities` is not needed. A connection test on port 80 in
 `eu-central-1` and `eu-west-1` got an answer only from `s3`, `sqs`, `sns` and
@@ -1189,7 +1243,7 @@ Where: `cfn/rcp.yaml:38-159`.
 
 ### L12 Cost anomaly threshold is a percentage only
 
-Status 2026-12-27: done on the branch `review`, live after the merge. The
+Status 2026-12-27: done and live. The
 alert triggers at an impact of at least 1 USD. A combination with the
 percentage through "or" would keep the alerts for a few cents. The README
 mentions the delay of budget data.
@@ -1218,11 +1272,30 @@ except `stacksets-exec-*`. Add a step to the parking process in
 
 ### L14 No IAM Access Analyzer for external access
 
-Status 2026-12-27: open, planned for after the merge. External access analyzers
-have no additional charge. Source:
-<https://aws.amazon.com/iam/access-analyzer/pricing/>
-The CloudFormation role needs new permissions first, so it follows step 2 of
-the merge order, like H3.
+Status 2026-12-27: deployed in the stack `stack-deployment-audit`, but not active
+yet. The analyzer `organization-external-access` was still `CREATING` 40 minutes
+after its creation, without a status reason. The cause is not known. Trusted
+access is enabled, and `AWSServiceRoleForAccessAnalyzer` exists in the management
+account. It covers only `eu-central-1`. External access analyzers have no
+additional charge. Source: <https://aws.amazon.com/iam/access-analyzer/pricing/>
+
+Check with the Management admin login. Expected: `ACTIVE`.
+
+```bash
+aws accessanalyzer list-analyzers \
+  --query 'analyzers[].[name,status,statusReason,lastResourceAnalyzedAt]' \
+  --output table --region eu-central-1 --no-cli-pager
+```
+
+If it is still `CREATING`, check in both member accounts if the service role
+exists. After that, consider deleting the analyzer and creating it again.
+
+```bash
+aws iam get-role --role-name AWSServiceRoleForAccessAnalyzer \
+  --query Role.CreateDate --output text --no-cli-pager
+```
+
+If it is `ACTIVE`, review the findings and set this finding to done.
 
 An organization analyzer for external access reports resources that are
 shared outside the org. It would act as a detective control next to the
@@ -1326,7 +1399,30 @@ Results from 2026-12-22:
 * C10: not run. The note that no project account exists was wrong, see the
   results from 2026-12-27. The fix in M8 is useful in both cases.
 
-Results from 2026-12-27:
+Results from 2026-12-27, evening. All checks were run:
+
+* C1: one organization trail, see H3.
+* C2: `RootCredentialsManagement` and `RootSessions` are enabled.
+* C3: `S3_POLICY` is enabled too. The root has the SCPs `FullAWSAccess`,
+  `ServiceControlPolicies` and `DenyExpensiveServices`, and the RCPs
+  `RCPFullAWSAccess`, `ResourceControlPolicies` and
+  `RCPRestrictOIDCToApprovedProviders`.
+* C4: MFA is on, no root access keys, no IAM users.
+* C5: MFA is required at every sign-in, with authenticator apps, security keys
+  or built-in authenticators. The session of `AdministratorAccess` lasts 8
+  hours. 4 hours would be stricter, optional.
+* C6: all four values are true.
+* C7: no opt-in region is enabled, no delegated admins. Trusted access is on for
+  Access Analyzer, Account Management, CloudTrail, EC2, IAM, StackSets and
+  Identity Center.
+* C10: `RoleARN` is empty in account `708690359763`.
+* C11: the connection is `AVAILABLE`. The connector can access only
+  `infra-aws-org` and `infra-automation`.
+* C12: GitHub Mobile is the preferred 2FA method, an authenticator app and SMS
+  are also active, no security key. No unused tokens. Left: see
+  [Next steps](#next-steps).
+
+Results from 2026-12-27, before the merge:
 
 * C10, partly: account `708690359763` (`wombelix`) is in the Projects OU and
   has a stack instance of `GitHubOIDCProvider`. The service role of the stack
@@ -1336,7 +1432,7 @@ Results from 2026-12-27:
   `SERVICE_CONTROL_POLICY` and `TAG_POLICY` are enabled. `S3_POLICY` is not.
   The attached policies were not checked.
 
-C1, C2, C4 to C7, C11 and C12 were not run. Run them from a system with AWS access.
+The commands stay here to repeat a check. Run them from a system with AWS access.
 Use the management account unless stated. If a command fails on its
 syntax, check it with `--help`.
 
@@ -1437,18 +1533,7 @@ settings which tokens exist and remove unused ones.
 
 ## Suggested order of work
 
-1. Run the open checks C1 to C7, C11 and C12 together with the finding that
-   needs them, and note the results in this file.
-2. Done: H2.
-3. H1 AWS side together with M6, after the merge. H1 GitHub side for all repos
-   comes last.
-4. Done: M4, live after the merge.
-5. Done: H4 and M7, pin all workflow refs. The M7 change in this repo is live
-   after the merge.
-6. Done: M2, live after the merge. H3 after the merge.
-7. M1, then M3, after the merge.
-8. Done: M8, M5 and M9, live after the merge.
-9. Done: low findings, live after the merge. L14 after the merge.
+Everything is done except the points in [Next steps](#next-steps).
 
 ## How the facts were verified
 
