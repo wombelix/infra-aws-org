@@ -968,6 +968,8 @@ Fix plan:
 * Done: `cfn/policies.yaml:79` and the policy description said that child OUs
   can override the AI opt-out. The policy sets
   `@@operators_allowed_for_child_policies` to `@@none`, so they cannot.
+  Correction: the lock directly under `services` was missing, a child policy
+  could opt in a single service. It is added now.
 * Done with L12: `cfn/budget.yaml:123` said "above $5 threshold". The
   expression was `ANOMALY_TOTAL_IMPACT_PERCENTAGE` greater or equal 10.
 * Done with M2: `cfn/rcp.yaml:61-62` explained the `cf-templates-*`
