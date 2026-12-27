@@ -63,7 +63,7 @@ overrides its fix plan.
 
 ### Next steps
 
-1. Continue on `review` with item 6 of
+1. Continue on `review` with item 8 of
    [Suggested order of work](#suggested-order-of-work). Everything on the
    branch must work with a merge alone, see [Merge order](#merge-order).
 2. Merge, then the steps in [Merge order](#merge-order).
@@ -94,8 +94,13 @@ These also depend on it:
 
 * H3 needs new permissions for the CloudFormation role. Add them to
   `cfn/iam-cfn-roles.yaml` and push the trail stack after step 2.
-* M1 works in the merge only if the policy type `S3_POLICY` is enabled on the
-  root, see open check C3. Otherwise it also comes after the merge.
+* M1 and M3 come after the merge. The policy type `S3_POLICY` is not enabled on
+  the root, see open check C3. Enable it first, then push the policy:
+
+  ```bash
+  aws organizations enable-policy-type --root-id r-lp71 \
+    --policy-type S3_POLICY --no-cli-pager
+  ```
 
 ### Tests after the merge
 
@@ -236,7 +241,7 @@ These were agreed with the repository owner on 2026-12-16.
 | H3 | High | No organization CloudTrail trail | this | Open |
 | H4 | High | A push to `git-repo-mgmt` controls vending, roles and tokens | `git-repo-mgmt` | Partly done |
 | M1 | Medium | S3 Block Public Access SCP statement uses keys that do not exist | this | Open |
-| M2 | Medium | `EnforceEncryption` RCP adds breakage and no protection | this | Open |
+| M2 | Medium | `EnforceEncryption` RCP adds breakage and no protection | this | Done, live after merge |
 | M3 | Medium | `DenyS3PublicAccess` RCP covers only part of what its name says | this | Open |
 | M4 | Medium | KMS statement with an alias ARN grants nothing | this | Done, live after merge |
 | M5 | Medium | Region exemption list is out of step with the allow list | this | Open |
@@ -600,6 +605,8 @@ Fix plan:
 
 ### M1 S3 Block Public Access SCP statement uses keys that do not exist
 
+Status 2026-12-27: open, after the merge. See [Merge order](#merge-order).
+
 Where: `cfn/scp.yaml:159-168`, statement
 `DenyS3PutAccountPublicAccessBlockIfNotStrict`.
 
@@ -637,6 +644,10 @@ Fix plan:
 4. Verify in one member account that the four settings are reported as on.
 
 ### M2 EnforceEncryption RCP adds breakage and no protection
+
+Status 2026-12-27: done on the branch `review`, live after the merge. The
+statement is replaced with `DenySSEC`. Fix plan step 3, the upload test, is
+left for after the merge.
 
 Where: `cfn/rcp.yaml:61-72`, statement `EnforceEncryption`.
 
@@ -676,6 +687,8 @@ Fix plan:
    account. It must work.
 
 ### M3 DenyS3PublicAccess RCP covers only part of what its name says
+
+Status 2026-12-27: open, after the merge and after M1.
 
 Where: `cfn/rcp.yaml:73-86`, statement `DenyS3PublicAccess`.
 
@@ -941,8 +954,8 @@ Fix plan:
 * `cfn/budget.yaml:123` says "above $5 threshold". The expression is
   `ANOMALY_TOTAL_IMPACT_PERCENTAGE` greater or equal 10. Fix together with
   L12.
-* `cfn/rcp.yaml:61-62` explains the `cf-templates-*` exception. It is
-  removed with M2.
+* Done with M2: `cfn/rcp.yaml:61-62` explained the `cf-templates-*`
+  exception.
 
 ### L2 Tag policy is not enforced and one stack violates it
 
@@ -1220,7 +1233,14 @@ Results from 2026-12-22:
 * C10: not possible yet, no project account exists. The fix in M8 is useful
   in both cases.
 
-C1 to C7, C11 and C12 were not run. Run them from a system with AWS access.
+Results from 2026-12-27:
+
+* C3, only the policy types: `AISERVICES_OPT_OUT_POLICY`, `CHATBOT_POLICY`,
+  `DECLARATIVE_POLICY_EC2`, `RESOURCE_CONTROL_POLICY`,
+  `SERVICE_CONTROL_POLICY` and `TAG_POLICY` are enabled. `S3_POLICY` is not.
+  The attached policies were not checked.
+
+C1, C2, C4 to C7, C11 and C12 were not run. Run them from a system with AWS access.
 Use the management account unless stated. If a command fails on its
 syntax, check it with `--help`.
 
@@ -1329,8 +1349,8 @@ settings which tokens exist and remove unused ones.
 4. Done: M4, live after the merge.
 5. Done: H4 and M7, pin all workflow refs. The M7 change in this repo is live
    after the merge.
-6. M2. H3 after the merge.
-7. M1, then M3. Before or after the merge, see [Merge order](#merge-order).
+6. Done: M2, live after the merge. H3 after the merge.
+7. M1, then M3, after the merge.
 8. M8, M5, M9.
 9. Low findings, in any order.
 
