@@ -34,10 +34,9 @@ overrides its fix plan.
 
 ### State
 
-* All AWS findings are done and live. L14 needs one last check. All seven Git
-  sync stacks and the stack `iam-cfn-roles` are `UPDATE_COMPLETE`.
-* Left: the last check of L14, the GitHub side of H1 with the ruleset, which
-  also completes M7, and the decision about the environment in H4.
+* All AWS findings are done and live. All seven Git sync stacks and the stack
+  `iam-cfn-roles` are `UPDATE_COMPLETE`.
+* Left: the GitHub side of H1 with the ruleset, which also completes H4 and M7.
 * This file is deleted when everything is done.
 
 ### How we work
@@ -57,12 +56,10 @@ overrides its fix plan.
 
 ### Next steps
 
-1. L14: check the trust conditions of the GitHub roles, see the status of L14.
-2. H1, GitHub side, in the order of
+1. H1, GitHub side, in the order of
    [Signed commits and ruleset](#signed-commits-and-ruleset). Decided
    2027-01-01: start signing after the YubiKey is changed.
-3. H4: decide about the environment with a required reviewer.
-4. Delete this file.
+2. Delete this file.
 
 ### Signed commits and ruleset
 
@@ -302,7 +299,7 @@ These were agreed with the repository owner on 2026-12-16.
 | H1 | High | A push to `main` gives full control of the management account | this | AWS side done, GitHub side open |
 | H2 | High | State backend trusts role names from any org account | all three | Done |
 | H3 | High | No organization CloudTrail trail | this | Done |
-| H4 | High | A push to `git-repo-mgmt` controls vending, roles and tokens | `git-repo-mgmt` | Partly done |
+| H4 | High | A push to `git-repo-mgmt` controls vending, roles and tokens | `git-repo-mgmt` | Done, ruleset open with H1 |
 | M1 | Medium | S3 Block Public Access SCP statement uses keys that do not exist | this | Done |
 | M2 | Medium | `EnforceEncryption` RCP adds breakage and no protection | this | Done |
 | M3 | Medium | `DenyS3PublicAccess` RCP covers only part of what its name says | this | Done |
@@ -325,7 +322,7 @@ These were agreed with the repository owner on 2026-12-16.
 | L11 | Low | RCP action lists lag behind the supported services | this | Done |
 | L12 | Low | Cost anomaly threshold is a percentage only | this | Done |
 | L13 | Low | Suspended accounts keep costing money | this | Done |
-| L14 | Low | No IAM Access Analyzer for external access | this | Active, one check left |
+| L14 | Low | No IAM Access Analyzer for external access | this | Done |
 | L15 | Low | Glacier transition for old state versions | `infra-automation` | Done |
 | L16 | Low | Account and org IDs are public | all three | Accepted |
 
@@ -618,12 +615,14 @@ Fix plan:
 
 ### H4 A push to git-repo-mgmt controls vending, roles and tokens
 
-Status 2026-12-26: partly done. `git-repo-mgmt` at `6b7fd33` pins all actions
-by SHA, including `build-helper-scripts`, and Renovate updates the pins. Fix
-plan steps 2 and 3 are done. Left:
+Status 2027-01-01: done, except the GitHub side of H1 for `git-repo-mgmt`, the
+last step of the review. `git-repo-mgmt` at `6b7fd33` pins all actions by SHA,
+including `build-helper-scripts`, and Renovate updates the pins. Fix plan steps
+2 and 3 are done.
 
-* The GitHub side of H1 for `git-repo-mgmt`, the last step of the review.
-* The environment with a required reviewer, still to consider.
+Decision of 2027-01-01: fix plan step 4, the environment with a required
+reviewer, is rejected. The ruleset covers stolen push access. Run `tofu plan`
+locally before a merge or push to `main`.
 
 Where:
 
@@ -1286,7 +1285,7 @@ except `stacksets-exec-*`. Add a step to the parking process in
 
 ### L14 No IAM Access Analyzer for external access
 
-Status 2027-01-01: live in the stack `stack-deployment-audit`, the analyzer
+Status 2027-01-01: done, live in the stack `stack-deployment-audit`. The analyzer
 `organization-external-access` is `ACTIVE`. It covers only `eu-central-1`.
 External access analyzers have no additional charge. Source:
 <https://aws.amazon.com/iam/access-analyzer/pricing/>
@@ -1295,9 +1294,9 @@ It reports 21 roles, none of them public. 3 are the Identity Center admin roles
 and trust the SAML provider of their account. 18 are in the automation account
 and trust the GitHub OIDC provider.
 
-Left: the findings show no trust condition. The code limits each role to its own
-repo on `main`. Check the live roles with the Automation admin login. Expected:
-18 roles, each with only its own `wombelix` repo and `ref:refs/heads/main`.
+The findings show no trust condition, so the live roles were checked with the
+Automation admin login. Each of the 18 roles trusts only its own `wombelix` repo
+on `refs/heads/main`. To repeat:
 
 ```bash
 aws iam list-roles \
