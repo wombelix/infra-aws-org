@@ -28,16 +28,16 @@ spend and AWS best practices.
 
 ## Progress and next steps
 
-Last update: 2026-12-27, end of day. Start here in a new session. The finding
+Last update: 2027-01-01. Start here in a new session. The finding
 texts below describe the state at review time. A `Status` paragraph in a finding
 overrides its fix plan.
 
 ### State
 
-* All AWS findings are done and live, except L14. All seven Git sync stacks and
-  the stack `iam-cfn-roles` are `UPDATE_COMPLETE`.
-* Left: L14, the GitHub account settings from C12, and the GitHub side of H1
-  with the ruleset, which also completes H4 and M7.
+* All AWS findings are done and live. L14 needs one last check. All seven Git
+  sync stacks and the stack `iam-cfn-roles` are `UPDATE_COMPLETE`.
+* Left: the last check of L14, the GitHub side of H1 with the ruleset, which
+  also completes M7, and the decision about the environment in H4.
 * This file is deleted when everything is done.
 
 ### How we work
@@ -57,19 +57,16 @@ overrides its fix plan.
 
 ### Next steps
 
-1. L14: check if the analyzer is `ACTIVE`, see the status of L14.
-2. C12, in the GitHub account settings: download new recovery codes, add the
-   YubiKey as security key, then remove SMS as 2FA method. Check that all active
-   sessions are known.
-3. H1, GitHub side, in the order of
-   [Signed commits and ruleset](#signed-commits-and-ruleset). Open decision:
-   start signing before the YubiKey is changed, with a PIN prompt at every
-   commit, or wait for the airgapped system.
+1. L14: check the trust conditions of the GitHub roles, see the status of L14.
+2. H1, GitHub side, in the order of
+   [Signed commits and ruleset](#signed-commits-and-ruleset). Decided
+   2027-01-01: start signing after the YubiKey is changed.
+3. H4: decide about the environment with a required reviewer.
 4. Delete this file.
 
 ### Signed commits and ruleset
 
-Only step 4 needs the Admin PIN of the YubiKey, which is only available on an
+Only step 3 needs the Admin PIN of the YubiKey, which is only available on an
 airgapped system. None of these steps was run yet.
 
 1. Replace the GPG key `CDDD24A5C0758945` on GitHub under Settings, SSH and GPG
@@ -85,16 +82,7 @@ airgapped system. None of these steps was run yet.
      commit-tree -S -m test 'HEAD^{tree}')"
    ```
 
-3. Switch Git from SSH to GPG signatures. Today `gpg.format` is `ssh`, and
-   commits are not signed.
-
-   ```bash
-   git config --global gpg.format openpgp
-   git config --global user.signingkey '881FA681DB93838B!'
-   git config --global commit.gpgsign true
-   ```
-
-4. YubiKey, on the airgapped system. Run `gpg --card-edit`, then:
+3. YubiKey, on the airgapped system. Run `gpg --card-edit`, then:
 
    ```text
    admin
@@ -123,6 +111,16 @@ airgapped system. None of these steps was run yet.
    Check with `gpg --card-status`. Expected: `Signature PIN` is `not forced`,
    `PIN retry counter` is `10 0 10` or `10 10 10`, and `UIF setting` is `on` for
    Sign and Auth.
+
+4. Switch Git from SSH to GPG signatures. Today `gpg.format` is `ssh`, and
+   commits are not signed.
+
+   ```bash
+   git config --global gpg.format openpgp
+   git config --global user.signingkey '881FA681DB93838B!'
+   git config --global commit.gpgsign true
+   ```
+
 5. Only after a signed commit shows as `Verified` on GitHub: add the ruleset for
    `main` in `git-repo-mgmt`. The code below is a draft.
    * `modules/repos/variables.tf`: `enable_github_main_ruleset`, type `bool`,
@@ -159,6 +157,22 @@ airgapped system. None of these steps was run yet.
      session can still create a verified commit.
 6. Check that the mirrors to Codeberg and GitLab and the pull requests of
    Renovate still work.
+
+Effects of `required_signatures`, checked on 2027-01-01:
+
+* Old unsigned commits can stay. GitHub checks only the commits that a push or
+  a pull request adds to `main`.
+* Merge commits from the web UI work, GitHub signs them.
+* Blocked: a pull request with an unsigned commit, also with squash merge. Merge
+  open pull requests before step 5, or sign their commits again.
+* Blocked: "Rebase and merge" in the web UI. GitHub cannot sign these commits.
+* Blocked: new commits after the GPG key expires, until the renewed key is on
+  GitHub.
+
+Sources:
+<https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets>
+and
+<https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification>
 
 ### Lessons from the rollout
 
@@ -311,7 +325,7 @@ These were agreed with the repository owner on 2026-12-16.
 | L11 | Low | RCP action lists lag behind the supported services | this | Done |
 | L12 | Low | Cost anomaly threshold is a percentage only | this | Done |
 | L13 | Low | Suspended accounts keep costing money | this | Done |
-| L14 | Low | No IAM Access Analyzer for external access | this | Deployed, not active yet |
+| L14 | Low | No IAM Access Analyzer for external access | this | Active, one check left |
 | L15 | Low | Glacier transition for old state versions | `infra-automation` | Done |
 | L16 | Low | Account and org IDs are public | all three | Accepted |
 
@@ -1272,30 +1286,27 @@ except `stacksets-exec-*`. Add a step to the parking process in
 
 ### L14 No IAM Access Analyzer for external access
 
-Status 2026-12-27: deployed in the stack `stack-deployment-audit`, but not active
-yet. The analyzer `organization-external-access` was still `CREATING` 40 minutes
-after its creation, without a status reason. The cause is not known. Trusted
-access is enabled, and `AWSServiceRoleForAccessAnalyzer` exists in the management
-account. It covers only `eu-central-1`. External access analyzers have no
-additional charge. Source: <https://aws.amazon.com/iam/access-analyzer/pricing/>
+Status 2027-01-01: live in the stack `stack-deployment-audit`, the analyzer
+`organization-external-access` is `ACTIVE`. It covers only `eu-central-1`.
+External access analyzers have no additional charge. Source:
+<https://aws.amazon.com/iam/access-analyzer/pricing/>
 
-Check with the Management admin login. Expected: `ACTIVE`.
+It reports 21 roles, none of them public. 3 are the Identity Center admin roles
+and trust the SAML provider of their account. 18 are in the automation account
+and trust the GitHub OIDC provider.
 
-```bash
-aws accessanalyzer list-analyzers \
-  --query 'analyzers[].[name,status,statusReason,lastResourceAnalyzedAt]' \
-  --output table --region eu-central-1 --no-cli-pager
-```
-
-If it is still `CREATING`, check in both member accounts if the service role
-exists. After that, consider deleting the analyzer and creating it again.
+Left: the findings show no trust condition. The code limits each role to its own
+repo on `main`. Check the live roles with the Automation admin login. Expected:
+18 roles, each with only its own `wombelix` repo and `ref:refs/heads/main`.
 
 ```bash
-aws iam get-role --role-name AWSServiceRoleForAccessAnalyzer \
-  --query Role.CreateDate --output text --no-cli-pager
+aws iam list-roles \
+  --query "Roles[?starts_with(RoleName,'GitHubOIDC-')
+    || RoleName=='GitRepoMgmtRole'].{role:RoleName,
+    conditions:AssumeRolePolicyDocument.Statement[?
+    Action=='sts:AssumeRoleWithWebIdentity'].Condition}" \
+  --output json --no-cli-pager
 ```
-
-If it is `ACTIVE`, review the findings and set this finding to done.
 
 An organization analyzer for external access reports resources that are
 shared outside the org. It would act as a detective control next to the
@@ -1419,8 +1430,8 @@ Results from 2026-12-27, evening. All checks were run:
 * C11: the connection is `AVAILABLE`. The connector can access only
   `infra-aws-org` and `infra-automation`.
 * C12: GitHub Mobile is the preferred 2FA method, an authenticator app and SMS
-  are also active, no security key. No unused tokens. Left: see
-  [Next steps](#next-steps).
+  are also active, no security key. No unused tokens. Done on 2027-01-01: new
+  recovery codes, the YubiKey as security key, SMS removed, sessions checked.
 
 Results from 2026-12-27, before the merge:
 
